@@ -47,15 +47,21 @@ try {
     await expect(p).toHaveURL(root + path + "/");
     await p.reload();
     await expect(p.locator("html")).toHaveAttribute("lang", "en");
-    if ((await p.locator(".mode").innerText()) === "3D")
-      await p.locator(".mode").tap();
+    await expect(p.locator(".indicator")).toHaveText("2D");
+    await p.locator(".mode").tap();
     await expect(p.locator("canvas")).toBeVisible({ timeout: 15000 });
-    await expect(p.locator(".everyday")).toContainText("Why");
+    await expect(p.locator(".everyday:visible")).toContainText("Why");
     await p.locator(".next").tap();
     await p.locator(".moments button").nth(1).tap();
     await p.locator(".next").tap();
     await p.locator(".mathline button").first().tap();
     await expect(p.locator(".illuminated").first()).toBeVisible();
+    await p.locator(".plot-toggle").tap();
+    const graph = p.locator(".curve");
+    await expect(graph).toBeVisible();
+    const at = await graph.getAttribute("aria-valuenow");
+    await graph.press("ArrowRight");
+    await expect(graph).not.toHaveAttribute("aria-valuenow", at);
     await p.locator(".free-toggle").tap();
     const slider = p.locator("aside input").first();
     await slider.press("ArrowRight");
@@ -65,7 +71,7 @@ try {
     } else {
       await p.getByText("Play", { exact: true }).tap();
       await expect(p.locator("output")).not.toHaveText("0.00 s");
-      await p.getByText("Pause", { exact: true }).tap();
+      await p.getByRole("button", { name: "Pause", exact: true }).tap();
     }
     console.log(path, await p.title(), "3D OK");
     await p.locator("main a").first().tap();
@@ -75,6 +81,20 @@ try {
   await expect(p).toHaveURL(root);
   await p.locator(".lang").tap();
   await expect(p.locator("html")).toHaveAttribute("lang", "vi");
+  await p.setViewportSize({ width: 1366, height: 768 });
+  await p.goto(root + "pendulum/");
+  await expect(p.locator(".curve")).toBeVisible();
+  const rail = await p.locator(".step-link").first().boundingBox();
+  const center = await p.locator(".stage").boundingBox();
+  const side = await p.locator(".lesson-side").boundingBox();
+  assert(
+    rail &&
+      center &&
+      side &&
+      rail.x + rail.width <= center.x &&
+      center.x + center.width <= side.x,
+  );
+  console.log("Desktop layout OK");
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

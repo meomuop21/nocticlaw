@@ -40,7 +40,10 @@ try {
     );
     await page.locator("h1").waitFor();
     assert.ok(!(await page.title()).includes("404"));
-    if (routes.indexOf(route) >= 4) await page.locator("canvas").waitFor();
+    if (routes.indexOf(route) >= 4) {
+      await page.locator(".mode").click();
+      await page.locator("canvas").waitFor();
+    }
     console.log(response.status(), route, await page.title());
   }
   for (const path of ["/bad", "/nested/not-found"]) {

@@ -24,6 +24,7 @@ for (const width of [1440, 375])
     await expect(page.locator("h1")).toHaveText("Experiment library");
     for (let j = 0; j < 3; j++) {
       await page.locator(".card").nth(j).click();
+      await page.locator(".mode").click();
       await expect(page.locator("canvas")).toBeVisible();
       await page.waitForTimeout(400);
       await check("lab" + j);
@@ -54,7 +55,7 @@ for (const width of [1440, 375])
       if (j !== 2) {
         await page.getByText("Play", { exact: true }).click();
         await expect(page.locator("output")).not.toHaveText("0.00 s");
-        await page.getByText("Pause").click();
+        await page.getByRole("button", { name: "Pause", exact: true }).click();
         await page.getByLabel("Reset", { exact: true }).click();
         await expect(page.locator("output")).toHaveText("0.00 s");
       } else {
@@ -99,6 +100,7 @@ test("touch navigation and switching renderers", async ({ browser }) => {
   await page.getByLabel("Menu").tap();
   await page.locator("nav a").nth(1).tap();
   await page.locator(".card").nth(1).tap();
+  await page.locator(".mode").tap();
   await expect(page.locator("canvas")).toBeVisible();
   await page.getByText("2D", { exact: true }).tap();
   await page.getByText("3D", { exact: true }).tap();

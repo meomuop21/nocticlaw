@@ -242,12 +242,15 @@ function App() {
             <div>
               <small className="pill">
                 <i />
-                {l("Phòng thí nghiệm vật lý 3D", "Interactive 3D physics lab")}
+                {l(
+                  "Phòng thí nghiệm vật lý 2D và 3D",
+                  "Interactive 2D and 3D physics lab",
+                )}
               </small>
               <h1>
                 {l("Khám phá vật lý", "Explore physics")}
                 <br />
-                <em>{l("trong không gian 3D", "in three dimensions")}</em>
+                <em>{l("qua hình ảnh 2D và 3D", "in 2D and 3D")}</em>
               </h1>
               <p>
                 {l(

@@ -165,7 +165,7 @@ small {
   width: fit-content;
   font-size: 13px;
 }
-i {
+.pill i {
   width: 7px;
   height: 7px;
   border-radius: 100%;

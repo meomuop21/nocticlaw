@@ -1,6 +1,55 @@
 # Noctic Lab · Kiểm định bài học tương tác
 
-## Phạm vi bản thiết kế lại
+## Không gian học trên điện thoại, máy tính bảng và máy tính
+
+Bản thử dùng Chromium trên Linux và SwiftShader để kết xuất WebGL. Playwright mô phỏng kích thước màn hình và thao tác. Khổ 360 × 800 dùng chuỗi nhận diện Android và hỗ trợ chạm. Đây là kiểm tra trên trình duyệt mô phỏng, chưa đo trực tiếp trên phần cứng Android.
+
+### Kết quả trên bản dựng production
+
+| Kiểm tra | Kết quả |
+|---|---|
+| ESLint và TypeScript | Đạt |
+| Vitest | 22/22, gồm 3 bài mới cho dữ liệu đồ thị |
+| Playwright | 34/34 đạt, gồm tám kịch bản theo kích thước và một kịch bản bổ sung về góc ném nhỏ, nhãn đồ thị và xoay màn hình |
+| Vite | Tạo được cả `dist/` và `dist-pages/` |
+| Nhãn 3D tại 360 × 780 | Đạt 204/204 trạng thái ở góc nhìn ban đầu, gồm 84 con lắc, 84 ném bóng và 36 thấu kính |
+| GitHub Pages trên máy thử | Đạt điều hướng bảy trang dưới `/nocticlaw/`, đổi ngôn ngữ, thao tác đồ thị, công thức, 3D và bố cục ba cột |
+| Cloudflare Pages mô phỏng bằng Wrangler | Bảy đường dẫn trả 200, hai đường dẫn không tồn tại trả 404, tài nguyên và metadata đạt |
+
+Chạy `npm run lint`, `npm test`, `npm run build`, `npm run e2e -- --workers=2`, `node e2e/annotations.mjs`, `npm run build:github`, `npm run check:github -- http://127.0.0.1:4191/nocticlaw/` và `npm run check:pages` với các máy chủ thử tương ứng. Đã kiểm tra thêm ba bài bằng tiếng Anh tại chiều rộng 767, 768, 960, 1023, 1024, 1366 và 1920 px trên bản dựng dành cho GitHub Pages. Phép thế số được giữ nguyên, thanh điều hướng đổi bố cục đúng mốc và phím F mở, đóng được toàn màn hình.
+
+### Bố cục và tương tác
+
+Đã mở từng bài, chụp ảnh bằng Playwright và xem ảnh ở các kích thước sau. Đơn vị là pixel CSS.
+
+| Kích thước | Nội dung đã kiểm tra |
+|---|---|
+| 360 × 800 và 390 × 844 | Một cột, chạm đồ thị và ký hiệu, đóng mở công thức, hướng dẫn và chế độ tự do |
+| 768 × 1024 | Hai cột, mở danh sách bước học, đọc lực căng và số đo, chuyển 2D và 3D |
+| 1024 × 768 | Ba cột, điều chỉnh chiều rộng bảng, đọc biểu đồ ở chiều cao hạn chế |
+| 1366 × 768 và 1920 × 1080 | Ba cột, kéo chuột, dùng phím, đồ thị đồng bộ và toàn màn hình |
+| 800 × 360 và 844 × 390 | Xoay ngang, mô phỏng cạnh lời giải, điều khiển cảm ứng khi mở toàn màn hình |
+
+Các phép đo tự động kiểm tra vị trí tương đối của các cột, kích thước trang, biên nhãn trong hình, giao nhau giữa hộp nhãn, chữ bên trong SVG, độ rộng của công thức và bảng đo. Khi đổi chế độ hiển thị, kiểm tra thời điểm, ký hiệu, phép thế số, kết quả và vị trí con trỏ đồ thị. Khi thử tự do rồi quay về hướng dẫn, kiểm tra lại phép thế số đã lưu. Thử thay kích thước cửa sổ liên tiếp trên cùng trang, gồm cả 960 × 720.
+
+### Kiểm tra đồ thị và các lỗi đã sửa
+
+- Độ cao cực đại và các thành phần vận tốc của bóng dùng cùng mô hình với hình động. Với góc 5°, nhãn 0 từng đè lên nhãn âm. Đã dành thêm chỗ dưới trục 0. Trường hợp tốc độ 2 m/s, góc 5° và g = 20 m/s² còn giúp phát hiện lề trái quá hẹp cho số thập phân nhỏ.
+- Đồ thị con lắc lấy mẫu một chu kỳ phi tuyến. Đối chiếu động năng, thế năng, góc lệch và tổng năng lượng. Tua đến 100% giữ con trỏ ở cuối chu kỳ đầu.
+- Trục ngang quang học biểu diễn khoảng cách vật tính bằng cm. Đối chiếu dấu của d′ và M ở hai phía của tiêu điểm. Khi d = f, ngắt đường cong và bỏ điểm đo để tránh nối hai nhánh.
+- Chừa chỗ riêng cho dãy nút camera để tránh che hình, thay đổi chiều cao hiển thị ở màn hình thấp, thu gọn công thức ở khổ hẹp. Sửa thời điểm đo chiều rộng bảng sau khi dựng giao diện. Chỉnh khoảng trống dưới đồ thị ở máy tính bảng và viền bàn phím chạm dòng hướng dẫn.
+
+### Hiệu năng
+
+Chạy `npm run profile` trên Chromium ở 360 × 780, DPR 2, CPU giảm tốc bốn lần, khai báo bộ nhớ 2 GB, bài con lắc ở bước Giải thích. Trong ba giây, chế độ SVG cập nhật đồng hồ 56 lần, tăng 3,02 giây mô phỏng và dùng luồng chính khoảng 34% thời gian. Mô-đun 3D chưa tải. Chuyển sang WebGL cho 54 lần cập nhật, tăng 3,00 giây mô phỏng và luồng chính bận khoảng 60%. Đây là một lượt đo số lần cập nhật đồng hồ trên máy thử. Tốc độ khung hình của GPU và mức tiêu thụ pin trên điện thoại còn cần đo riêng.
+
+### Giới hạn kiểm tra
+
+Vite cảnh báo tệp 3D khoảng 924 kB sau rút gọn, 250 kB gzip. Ba bài học mở ở 2D và chỉ tải tệp cảnh khi chọn 3D. Quét axe và thử điều hướng bàn phím chưa đủ để kết luận tuân thủ WCAG. Chưa thử Safari, Firefox, trình đọc màn hình thực hoặc mạng di động yếu.
+
+---
+
+## Lịch sử bản bài học có hướng dẫn trước bản đa thiết bị
 
 Môi trường Linux, Node.js 24.22.3, Chromium 156.0.8078.79, Playwright 1.66.1 và WebGL phần mềm qua SwiftShader. Các kịch bản dùng bản dựng production. Trang mặc định bằng tiếng Việt, hỗ trợ chuyển sang tiếng Anh.
 

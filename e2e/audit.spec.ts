@@ -56,7 +56,7 @@ for (const width of [360, 390]) {
         await p.goto(path);
         await expect(p.locator("h1")).toContainText(names[0]);
         if (path.match(/projectile|pendulum|optics/))
-          await expect(p.locator("canvas")).toBeVisible();
+          await expect(p.locator(".stage .annotations")).toBeVisible();
         for (const [j, lang] of ["vi", "en"].entries()) {
           await expect(p.locator("html")).toHaveAttribute("lang", lang);
           await expect(p.locator("h1")).toContainText(names[j]);
@@ -135,6 +135,7 @@ for (const width of [360, 390]) {
       for (const path of ["/projectile", "/pendulum", "/optics"]) {
         await p.goto(path);
         await p.locator(".free-toggle").tap();
+        await p.locator(".mode").tap();
         const canvas = p.locator("canvas");
         await expect(canvas).toBeVisible();
         await p.waitForTimeout(400);

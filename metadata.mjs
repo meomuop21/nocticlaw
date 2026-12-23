@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 const pages = {
   lab: [
     "Noctic Lab",
-    "Thư viện thí nghiệm vật lý 3D miễn phí bằng tiếng Việt và tiếng Anh.",
+    "Thư viện thí nghiệm vật lý 2D và 3D miễn phí bằng tiếng Việt và tiếng Anh.",
   ],
   about: ["Giới thiệu", "Câu chuyện của Duan Nguyen và sứ mệnh của NocticLaw."],
   impact: [

@@ -27,6 +27,17 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { useVisible } from "./Atom";
+import { Lessons, Splitter } from "./Workspace";
+import { Graph } from "./Graph";
+import {
+  Activity,
+  ChevronDown,
+  Compass,
+  FunctionSquare,
+  Keyboard,
+  PanelsTopLeft,
+  Ruler,
+} from "lucide-react";
 import "./lesson.css";
 const Equations = lazy(() =>
   import("./Equations").then((module) => ({ default: module.Equations })),
@@ -91,11 +102,21 @@ export default function Lab({
   const [t, seek] = useState(0),
     [slow, setSlow] = useState(false),
     [running, run] = useState(false);
-  const [unsupported, setUnsupported] = useState(() => !economy && !hasWebGL());
-  const [flat, setFlat] = useState(unsupported || economy);
+  const [unsupported, setUnsupported] = useState(false);
+  const [flat, setFlat] = useState(true);
   const [matrix, setMatrix] = useState<number[] | null>(null);
   const [showReference, setReference] = useState(false);
   const [full, setFull] = useState(false);
+  const grid = useRef<HTMLDivElement>(null);
+  const [formulaOpen, setFormulaOpen] = useState(true);
+  const lesson = useRef<{
+    parameters: number[];
+    t: number;
+    layer: number;
+    focus: SymbolKey | null;
+    choice: number | null;
+    tested: boolean;
+  } | null>(null);
   const theater = useRef<HTMLDivElement>(null);
   const orbit: OrbitRef = useRef(null);
   function fallbackMode() {
@@ -104,7 +125,8 @@ export default function Lab({
   }
   const { visible, ref } = useVisible(),
     measurements = useVisible();
-  const watching = visible || measurements.visible;
+  const graph = useVisible();
+  const watching = visible || measurements.visible || graph.visible;
   const { q, w } = motion(id, a, b, g, t);
   const frame = model(id, a, b, g, t, q, w);
   const {
@@ -125,7 +147,43 @@ export default function Lab({
     setLayer(next);
     setFocus(null);
   }
+  function toggle() {
+    if (!free) {
+      lesson.current = {
+        parameters: [a, b, g],
+        t,
+        layer,
+        focus,
+        choice,
+        tested,
+      };
+      move(stage, true);
+    } else {
+      const previous = lesson.current;
+      move(stage);
+      if (previous) {
+        change(previous.parameters);
+        stopAt(previous.t);
+        setLayer(previous.layer);
+        setFocus(previous.focus);
+        choose(previous.choice);
+        setTested(previous.tested);
+      }
+    }
+  }
+  function showWorkspace() {
+    requestAnimationFrame(() => {
+      grid.current?.querySelector(".lesson-side")?.scrollTo(0, 0);
+      if (full && theater.current) theater.current.scrollTop = 0;
+      else if (
+        innerWidth < 768 ||
+        theater.current!.getBoundingClientRect().top < 0
+      )
+        theater.current?.scrollIntoView({ block: "start" });
+    });
+  }
   function move(next: number, experiment = false) {
+    setFormulaOpen(true);
     setStage(next);
     setFree(experiment);
     choose(null);
@@ -155,10 +213,7 @@ export default function Lab({
             : guided[id],
       );
     if (!continuing) orbit.current?.reset();
-    requestAnimationFrame(() => {
-      if (theater.current && full) theater.current.scrollTop = 0;
-      else theater.current?.scrollIntoView({ block: "start" });
-    });
+    showWorkspace();
   }
   function edit(j: number, value: number) {
     const next = [a, b, g];
@@ -388,6 +443,24 @@ export default function Lab({
       (r, j) => r + " " + (values[j] === null ? "—" : n(values[j])),
     ),
   ].join(". ");
+  const metricNames = [
+    ["x", "y", "vₓ", "vᵧ", "H", "T", "R"],
+    ["θ", "ω", "T₀", "T", "K", "U"],
+    ["d′", "M"],
+  ][id];
+  const feature =
+    id === 0
+      ? layer === 1
+        ? [2, 3]
+        : [0, 1]
+      : id === 1
+        ? layer === 2
+          ? [4, 5]
+          : [0, 3]
+        : [0, 1];
+  const heading = free
+    ? l("Khám phá tự do", "Free exploration")
+    : stages[stage];
   const fullName = full
     ? l("Thoát toàn màn hình", "Exit fullscreen")
     : l("Toàn màn hình", "Fullscreen");
@@ -400,33 +473,34 @@ export default function Lab({
           </a>
           <h1>{title}</h1>
         </div>
-        <button
-          className="free-toggle"
-          aria-pressed={free}
-          onClick={() => move(stage, !free)}
-        >
+        <button className="free-toggle" aria-pressed={free} onClick={toggle}>
           {free ? <BookOpen /> : <SlidersHorizontal />}
           {free ? l("Học từng bước", "Guided lesson") : l("Tự do", "Free mode")}
         </button>
       </div>
       <div ref={theater} className={"theater" + (full ? " expanded" : "")}>
-        {!free && (
-          <div className="progress">
-            <div>
-              {stages[stage]} <span>{stage + 1} / 5</span>
-            </div>
-            {stages.map((s, j) => (
-              <i key={s} className={j <= stage ? "complete" : ""} />
-            ))}
-          </div>
-        )}
-        {!free && stage === 0 && (
-          <h2 className="everyday">{questions(l)[id]}</h2>
-        )}
-        <div className="lesson-grid">
+        <div className="lesson-grid" ref={grid}>
+          <Lessons
+            id={id}
+            stage={stage}
+            free={free}
+            steps={stages}
+            move={move}
+            toggle={toggle}
+            l={l}
+          />
+          {!free && stage === 0 && (
+            <h2 className="everyday mobile-question">{questions(l)[id]}</h2>
+          )}
           <div className="viewer">
             <div className="view-tools">
-              <span className="indicator">{flat ? "2D" : "3D"}</span>
+              <span className="view-title">
+                <PanelsTopLeft size={17} />
+                {l("Mô phỏng", "Simulation")}
+              </span>
+              <span className="indicator" aria-current="true">
+                {flat ? "2D" : "3D"}
+              </span>
               {unsupported ? (
                 <span className="webgl-note">
                   {l("WebGL không khả dụng", "WebGL unavailable")}
@@ -434,8 +508,13 @@ export default function Lab({
               ) : (
                 <button
                   className="mode"
+                  title={
+                    flat
+                      ? l("Khám phá trong không gian", "Explore in space")
+                      : l("Xem sơ đồ phẳng", "View flat diagram")
+                  }
                   onClick={() => {
-                    if (flat && economy && !hasWebGL()) fallbackMode();
+                    if (flat && !hasWebGL()) fallbackMode();
                     else {
                       setMatrix(null);
                       setFlat(!flat);
@@ -446,6 +525,34 @@ export default function Lab({
                 </button>
               )}
               {!flat && <Camera orbit={orbit} en={en} />}
+              <details
+                className="shortcuts"
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") e.currentTarget.open = false;
+                }}
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget))
+                    e.currentTarget.open = false;
+                }}
+              >
+                <summary
+                  title={l("Phím tắt", "Shortcuts")}
+                  aria-label={l("Phím tắt", "Shortcuts")}
+                >
+                  <Keyboard size={19} />
+                </summary>
+                <div>
+                  {l("Chọn hình rồi dùng phím", "Focus the scene, then use")}
+                  <br />
+                  <kbd>Space</kbd> {l("Chạy / dừng", "Play / pause")}
+                  <br />
+                  <kbd>← →</kbd> {l("Lùi / tiến", "Back / forward")}
+                  <br />
+                  <kbd>Home</kbd> {l("Đặt lại", "Reset")}
+                  <br />
+                  <kbd>F</kbd> {l("Toàn màn hình", "Fullscreen")}
+                </div>
+              </details>
               <button
                 className="fullscreen"
                 onClick={fullscreen}
@@ -455,7 +562,44 @@ export default function Lab({
                 {full ? <Minimize /> : <Maximize />}
               </button>
             </div>
-            <div className="stage" ref={ref} role="img" aria-label={screenText}>
+            <div
+              className="stage"
+              ref={ref}
+              role="img"
+              aria-label={screenText}
+              tabIndex={0}
+              aria-keyshortcuts="Space ArrowLeft ArrowRight Home F"
+              onKeyDown={(e) => {
+                if (e.ctrlKey || e.metaKey || e.altKey) return;
+                switch (e.key) {
+                  case " ":
+                    if (end) seek(0);
+                    run(end || !running);
+                    break;
+                  case "ArrowLeft":
+                    stopAt(Math.max(0, t - duration / 16));
+                    break;
+                  case "ArrowRight":
+                    stopAt(
+                      Math.min(
+                        id === 1 ? Infinity : duration,
+                        t + duration / 16,
+                      ),
+                    );
+                    break;
+                  case "Home":
+                    stopAt();
+                    break;
+                  case "f":
+                  case "F":
+                    fullscreen();
+                    break;
+                  default:
+                    return;
+                }
+                e.preventDefault();
+              }}
+            >
               {!flat && (
                 <Boundary fail={fallbackMode}>
                   <Suspense fallback={null}>
@@ -572,10 +716,13 @@ export default function Lab({
                 {timeline}
               </output>
             </div>
-            {(free || stage === 1) && (
+            {(stage === 1 || free) && (
               <label className="scrub">
                 <input
                   type="range"
+                  style={{
+                    backgroundSize: frame.fraction * 100 + "% 4px,100% 4px",
+                  }}
                   min="0"
                   max="1000"
                   value={Math.round(frame.fraction * 1000)}
@@ -610,40 +757,70 @@ export default function Lab({
               </div>
             )}
           </div>
-          <div className={"lesson-side" + (trial && tested ? " tested" : "")}>
-            {(free || stage !== 4) && <Teacher text={text} />}
-            {showFormula && (
-              <Formula
-                m={frame}
-                layer={layer}
-                l={l}
-                focus={focus}
-                select={setFocus}
-                trial={trial}
-              />
+          <div className="graph-slot" ref={graph.ref}>
+            <Graph
+              m={frame}
+              l={l}
+              onSeek={stopAt}
+              onDistance={
+                id === 2 &&
+                (free || stage === 1 || stage === 2 || (trial && tested))
+                  ? (value) => {
+                      stopAt();
+                      change([a, value, g]);
+                    }
+                  : undefined
+              }
+            />
+          </div>
+          <Splitter container={grid} l={l} />
+          <div
+            className={"lesson-side" + (trial && tested ? " tested" : "")}
+            aria-label={heading}
+            role="region"
+            tabIndex={0}
+          >
+            <div className="inspector-title">
+              <Compass size={18} />
+              {heading}
+            </div>
+            {!free && stage === 0 && (
+              <h2 className="everyday desktop-question">{questions(l)[id]}</h2>
             )}
-            {!free && stage >= 3 && (
-              <Challenge
-                m={frame}
-                l={l}
-                quiz={stage === 4}
-                choice={choice}
-                choose={choose}
-                test={() => {
-                  edit(which, task.target);
-                  setTested(true);
-                  run(true);
-                  requestAnimationFrame(() => {
-                    if (full && theater.current) theater.current.scrollTop = 0;
-                    else theater.current?.scrollIntoView({ block: "start" });
-                  });
-                }}
-                done={tested}
-                baseline={baseline}
-              />
+            {(free || stage !== 4) && <Teacher text={text} />}
+            {!free && stage !== 4 && (
+              <div className="quick-values">
+                {feature.map((j) => (
+                  <div key={j}>
+                    <span>{metricNames[j]}</span>
+                    <b>{values[j] === null ? "—" : n(values[j])}</b>
+                    <small>{results[j].match(/\((.+)\)/)?.[1] ?? "×"}</small>
+                  </div>
+                ))}
+              </div>
+            )}
+            {!free && stage < 2 && (
+              <div className="try">
+                <Activity size={17} />
+                <span>
+                  {stage === 0
+                    ? l(
+                        "Nhấn Chạy để xem. Chọn Tiếp theo để dừng tại các mốc quan trọng.",
+                        "Press Play to watch. Choose Next to stop at key moments.",
+                      )
+                    : l(
+                        "Chọn một mốc dưới hình rồi mở Giải thích để tìm hiểu điều đang xảy ra.",
+                        "Choose a moment below the scene, then go to Explain to see why.",
+                      )}
+                </span>
+              </div>
             )}
             {(free || (trial && tested)) && (
               <aside aria-label={l("Thông số", "Parameters")}>
+                <div className="param-heading">
+                  <SlidersHorizontal />
+                  {l("Thông số", "Parameters")}
+                </div>
                 {labels.map(
                   (s, j) =>
                     (free || j === which) && (
@@ -663,6 +840,12 @@ export default function Lab({
                               : [id ? "m" : "m/s", "°", "m/s²"][j])
                           }
                           type="range"
+                          style={{
+                            backgroundSize:
+                              (100 * ([a, b, g][j] - params[j][0])) /
+                                (params[j][1] - params[j][0]) +
+                              "% 4px,100% 4px",
+                          }}
                           min={params[j][0]}
                           max={params[j][1]}
                           step={params[j][2]}
@@ -704,6 +887,120 @@ export default function Lab({
                 )}
               </aside>
             )}
+            {showFormula && (
+              <div className="formula-panel">
+                <button
+                  className="formula-toggle"
+                  aria-controls="formula-body"
+                  aria-expanded={formulaOpen}
+                  onClick={() => setFormulaOpen(!formulaOpen)}
+                >
+                  <FunctionSquare />
+                  {l("Công thức", "Formula")}
+                  <ChevronDown />
+                </button>
+                <div id="formula-body" hidden={!formulaOpen}>
+                  <Formula
+                    m={frame}
+                    layer={layer}
+                    l={l}
+                    focus={focus}
+                    select={setFocus}
+                    trial={trial}
+                  />
+                </div>
+              </div>
+            )}
+            {!free && stage >= 3 && (
+              <Challenge
+                m={frame}
+                l={l}
+                quiz={stage === 4}
+                choice={choice}
+                choose={choose}
+                test={() => {
+                  edit(which, task.target);
+                  setTested(true);
+                  run(true);
+                  showWorkspace();
+                }}
+                done={tested}
+                baseline={baseline}
+              />
+            )}
+            <div className={free ? "" : "hidden"}>
+              <div ref={measurements.ref}>
+                {free && (
+                  <>
+                    <h2 className="param-heading">
+                      <Ruler size={16} />
+                      {l("Kết quả", "Measurements")}
+                    </h2>
+                    <div className="results">
+                      {results.map((s, j) => (
+                        <div key={j}>
+                          {s}
+                          <strong>
+                            {values[j] === null ? "—" : n(values[j])}
+                          </strong>
+                        </div>
+                      ))}
+                    </div>
+                    {id === 1 && (
+                      <>
+                        <div className="energy" aria-hidden="true">
+                          <div style={{ width: (100 * K) / (K + U) + "%" }} />
+                        </div>
+                        <div className="key">
+                          <span className="accent">
+                            K · {Math.round((100 * K) / (K + U))}%
+                          </span>
+                          U · {100 - Math.round((100 * K) / (K + U))}%
+                        </div>
+                      </>
+                    )}
+                  </>
+                )}
+              </div>
+              {free && (
+                <>
+                  {" "}
+                  <details
+                    className="notes"
+                    onToggle={(e) => setReference(e.currentTarget.open)}
+                  >
+                    <summary>
+                      {l("Mô hình và công thức", "Model and equations")}
+                    </summary>
+                    <p>{explanation}</p>
+                    <p className="note">
+                      {
+                        [
+                          l(
+                            "Đồ thị tự đổi tỉ lệ để hiện trọn quỹ đạo. So sánh tầm xa bằng giá trị R.",
+                            "The plot rescales to fit the flight. Compare distances using R.",
+                          ),
+                          l(
+                            "Hình vẽ minh họa. Tỉ lệ hiển thị thay đổi theo chiều dài dây.",
+                            "The drawing is schematic. Its scale changes with the length.",
+                          ),
+                          l(
+                            "Hình tự điều chỉnh tỉ lệ. Gần tiêu điểm, vật hoặc ảnh có thể rất nhỏ.",
+                            "The diagram rescales automatically. Near the focus the object or image can appear very small.",
+                          ),
+                        ][id]
+                      }
+                    </p>
+                    {showReference && (
+                      <Suspense fallback={<span>…</span>}>
+                        <Equations id={id} a={a} b={b} g={g} />
+                      </Suspense>
+                    )}
+                  </details>
+                </>
+              )}
+            </div>
+
             {showFormula && <div className="fineprint">{note}</div>}
             {!free && (
               <div className="step-nav">
@@ -730,73 +1027,6 @@ export default function Lab({
             )}
           </div>
         </div>
-      </div>
-      <div className={free ? "" : "hidden"}>
-        <div ref={measurements.ref}>
-          {free && (
-            <>
-              <h2 className="subhead">{l("Kết quả", "Measurements")}</h2>
-              <div className="results">
-                {results.map((s, j) => (
-                  <div key={j}>
-                    {s}
-                    <strong>{values[j] === null ? "—" : n(values[j])}</strong>
-                  </div>
-                ))}
-              </div>
-              {id === 1 && (
-                <>
-                  <div className="energy" aria-hidden="true">
-                    <div style={{ width: (100 * K) / (K + U) + "%" }} />
-                  </div>
-                  <div className="key">
-                    <span className="accent">
-                      K · {Math.round((100 * K) / (K + U))}%
-                    </span>
-                    U · {100 - Math.round((100 * K) / (K + U))}%
-                  </div>
-                </>
-              )}
-            </>
-          )}
-        </div>
-        {free && (
-          <>
-            {" "}
-            <details
-              className="notes"
-              onToggle={(e) => setReference(e.currentTarget.open)}
-            >
-              <summary>
-                {l("Mô hình và công thức", "Model and equations")}
-              </summary>
-              <p>{explanation}</p>
-              <p className="note">
-                {
-                  [
-                    l(
-                      "Đồ thị tự đổi tỉ lệ để hiện trọn quỹ đạo. So sánh tầm xa bằng giá trị R.",
-                      "The plot rescales to fit the flight. Compare distances using R.",
-                    ),
-                    l(
-                      "Hình vẽ minh họa. Tỉ lệ hiển thị thay đổi theo chiều dài dây.",
-                      "The drawing is schematic. Its scale changes with the length.",
-                    ),
-                    l(
-                      "Hình tự điều chỉnh tỉ lệ. Gần tiêu điểm, vật hoặc ảnh có thể rất nhỏ.",
-                      "The diagram rescales automatically. Near the focus the object or image can appear very small.",
-                    ),
-                  ][id]
-                }
-              </p>
-              {showReference && (
-                <Suspense fallback={<span>…</span>}>
-                  <Equations id={id} a={a} b={b} g={g} />
-                </Suspense>
-              )}
-            </details>
-          </>
-        )}
       </div>
     </section>
   );

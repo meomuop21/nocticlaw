@@ -28,6 +28,7 @@ for (const lab of labs)
     await p.goto("/" + lab);
     await p.locator(".free-toggle").click();
     await expect(p.locator(".stage svg")).toBeVisible();
+    await p.locator(".mode").click();
     await expect(p.locator(".webgl-note")).toContainText("WebGL");
     const inputs = p.locator("aside input"),
       result = p.locator(".results strong");
@@ -114,6 +115,7 @@ for (const lab of labs.slice(0, 2))
       const errors = watch(p);
       await p.goto("/" + lab);
       await p.locator(".free-toggle").click();
+      await p.locator(".mode").click();
       await expect(p.locator("canvas")).toBeVisible();
       const btn = p.locator(".actions button").first(),
         time = p.locator("output"),
@@ -147,6 +149,7 @@ test("all camera buttons via keyboard and WebGL context loss", async ({
   const errors = watch(p);
   await p.goto("/optics");
   await p.locator(".free-toggle").click();
+  await p.locator(".mode").click();
   const canvas = p.locator("canvas");
   await expect(canvas).toBeVisible();
   await p.locator(".camera summary").press("Enter");

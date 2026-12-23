@@ -62,6 +62,8 @@ for (const width of [360, 390]) {
             });
           await p.goto("/" + lab);
           const tap = (s: string) => p.locator(s).tap();
+          await expect(p.locator(".indicator")).toHaveText("2D");
+          await tap(".mode");
           if (width === 390) {
             await tap(".lang");
             await expect(p.locator("canvas")).toBeVisible();
@@ -71,14 +73,14 @@ for (const width of [360, 390]) {
             await checkLabels(p);
             await p.screenshot({ path: info.outputPath(step + ".png") });
           };
-          await expect(p.locator(".everyday")).toContainText(
+          await expect(p.locator(".everyday:visible")).toContainText(
             width === 360 ? "Vì sao" : "Why",
           );
           await expect(p.locator(".living,aside")).toHaveCount(0);
           await shot("intro");
           await tap(".next");
           await tap(".prev");
-          await expect(p.locator(".everyday")).toBeVisible();
+          await expect(p.locator(".everyday:visible")).toBeVisible();
           await tap(".next");
           await tap(".slow");
           await expect(p.locator(".slow")).toHaveAttribute(

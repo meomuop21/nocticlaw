@@ -68,7 +68,8 @@ export function model(
         ? [length * Math.sin(q), 2 - length * Math.cos(q)]
         : [0, 0];
   const duration = [ball.T, period(a, g, b), 3][id];
-  const fraction = id === 1 ? (t / duration) % 1 : Math.min(1, t / duration);
+  const fraction =
+    id === 1 && t > duration ? (t / duration) % 1 : Math.min(1, t / duration);
   return {
     id,
     a,
