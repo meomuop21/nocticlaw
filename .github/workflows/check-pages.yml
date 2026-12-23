@@ -1,0 +1,50 @@
+name: Check published NocticLaw site
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/check-pages.yml']
+
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify public HTTPS pages and their production assets
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin
+          from urllib.request import urlopen
+
+          root = "https://meomuop21.github.io/nocticlaw/"
+          assets = {"logo.svg", "social.png", "sitemap.xml", "robots.txt"}
+
+          def read(path):
+              url = urljoin(root, path)
+              assert url.startswith(root)
+              with urlopen(url, timeout=20) as response:
+                  assert response.status == 200 and response.geturl() == url
+                  data = response.read()
+                  assert data
+                  print(response.status, path or "/", len(data))
+                  return data
+
+          class Links(HTMLParser):
+              def handle_starttag(self, tag, attrs):
+                  values = dict(attrs)
+                  if tag == "script":
+                      assets.add(values["src"])
+                  if tag == "link" and values.get("rel") == "stylesheet":
+                      assets.add(values["href"])
+
+          for path in ("", "lab/", "projectile/", "pendulum/", "optics/", "about/", "impact/"):
+              page = read(path).decode()
+              assert 'id="root"' in page and "NocticLaw" in page
+              assert f'rel="canonical" href="{root}{path}"' in page
+              Links().feed(page)
+          assert any(asset.endswith(".js") for asset in assets)
+          for asset in sorted(assets):
+              assert b"<html" not in read(asset)[:200].lower()
+          PY
