@@ -43,6 +43,12 @@ Các phép đo tự động kiểm tra vị trí tương đối của các cột
 
 Chạy `npm run profile` trên Chromium ở 360 × 780, DPR 2, CPU giảm tốc bốn lần, khai báo bộ nhớ 2 GB, bài con lắc ở bước Giải thích. Trong ba giây, chế độ SVG cập nhật đồng hồ 56 lần, tăng 3,02 giây mô phỏng và dùng luồng chính khoảng 34% thời gian. Mô-đun 3D chưa tải. Chuyển sang WebGL cho 54 lần cập nhật, tăng 3,00 giây mô phỏng và luồng chính bận khoảng 60%. Đây là một lượt đo số lần cập nhật đồng hồ trên máy thử. Tốc độ khung hình của GPU và mức tiêu thụ pin trên điện thoại còn cần đo riêng.
 
+### Xác minh sau xuất bản
+
+[Mã nguồn 0e30a4b](https://github.com/meomuop21/nocticlaw/commit/0e30a4beae5f81c140aa0891d7b4c6893645b9ad) và [bản tĩnh d09580d](https://github.com/meomuop21/nocticlaw/commit/d09580d2e1af812c4c135b74b875d757d84f944d) đã lên GitHub. [Quy trình xuất bản](https://github.com/meomuop21/nocticlaw/actions/runs/51284963023) thành công. GitHub xác nhận trang công khai dùng HTTPS và không có tên miền tùy chỉnh.
+
+[Lần kiểm tra công khai](https://github.com/meomuop21/nocticlaw/actions/runs/51285123556) đạt cả hai bước. Bảy trang trả HTTP 200 cùng các tệp đã kiểm tra. Chrome trên GitHub Actions đã mở [Noctic Lab](https://meomuop21.github.io/nocticlaw/lab/), đổi ngôn ngữ, tải lại cả ba bài, kiểm tra chế độ 2D ban đầu, bật 3D, chọn mốc quan sát, chạm ký hiệu, di chuyển con trỏ đồ thị, dùng thông số tự do và kiểm tra ba cột ở chiều rộng 1366 px. Các phép kiểm tra ảnh chi tiết và toàn bộ hành trình năm bước chạy trên máy thử cục bộ.
+
 ### Giới hạn kiểm tra
 
 Vite cảnh báo tệp 3D khoảng 924 kB sau rút gọn, 250 kB gzip. Ba bài học mở ở 2D và chỉ tải tệp cảnh khi chọn 3D. Quét axe và thử điều hướng bàn phím chưa đủ để kết luận tuân thủ WCAG. Chưa thử Safari, Firefox, trình đọc màn hình thực hoặc mạng di động yếu.
