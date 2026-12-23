@@ -23,3 +23,5 @@ The [public project site](https://meomuop21.github.io/nocticlaw/) uses the root 
 With dist built, start a local Pages emulator using `npx wrangler@4 pages dev dist --ip 127.0.0.1 --port 8793`. In another terminal run `npm run check:pages`. This exercises the seven pages, the 3D canvases, sitemap entries, canonical and Open Graph URLs, content types, and top-level and nested 404s. No domain or account is required. This check does not validate DNS, TLS or the live CDN.
 
 Keep _headers in the upload. It sets an immutable cache policy on Vite's hashed assets only. Avoid a catch-all rewrite to index.html on Pages. Wrangler rejects that rule as a loop.
+
+Use **Actions → Check published NocticLaw site → Run workflow** to repeat the public HTTPS and mobile Chrome checks from a GitHub-hosted Linux runner. This workflow has read-only repository access and does not deploy changes.

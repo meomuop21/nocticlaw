@@ -55,3 +55,5 @@ Chưa thử trên điện thoại Android vật lý, Safari, Firefox, thiết b�
 ## Kiểm tra bản GitHub Pages
 
 Đã chạy lại lint, 13 bài Vitest, 19 bài Playwright và cả hai lệnh build. Đã kiểm tra riêng bản `dist-pages/` dưới tiền tố `/nocticlaw/` trên máy thử với Chromium 390 × 844. Bảy trang, chuyển đổi ngôn ngữ, tải lại từng thí nghiệm và các điều khiển đại diện đều đạt. GitHub báo triển khai thành công từ nhánh `gh-pages`, commit `eaccbdf`, với HTTPS bắt buộc và không có tên miền riêng. Môi trường Codex hạn chế kết nối trực tiếp đến github.io nên lượt trình duyệt này sử dụng bản dựng cục bộ.
+
+[Kiểm tra HTTPS sau triển khai](https://github.com/meomuop21/nocticlaw/actions/runs/51270979139) trên GitHub Actions đã đạt. Bảy URL công khai trả HTTP 200, có canonical đúng và tải được các tệp JS, CSS được khai báo trong HTML, logo, ảnh chia sẻ, robots.txt và sitemap.xml.
