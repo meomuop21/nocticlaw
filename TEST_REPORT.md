@@ -1,0 +1,57 @@
+# Noctic Lab · Báo cáo kiểm định MVP
+
+Môi trường kiểm thử dùng Linux, Node.js 24.22.3, Chromium 156.0.8078.79, Playwright 1.66.1 và WebGL phần mềm (SwiftShader). Các bài trình duyệt chạy trên bản production, trước khi xuất bản.
+
+## Các lỗi đã tìm thấy và sửa
+
+- **Ném xiên.** Ở 2 m/s, 5° và 20 m/s², độ cao cực đại chỉ khoảng 0,00076 m. Hiển thị hai chữ số thập phân trước đây cho 0,00 m. Đã tăng độ chính xác cho số nhỏ, thêm thanh tua theo phần nghìn thời gian bay, tạm dừng khi tua và giải thích việc đổi tỉ lệ đồ thị.
+- **Con lắc.** Kiểm thử mới từng đo sai lệch năng lượng tương đối 0,000123 ở cấu hình biên, vượt ngưỡng 0,0001 của bài kiểm thử. Bước tích phân Verlet hiện phụ thuộc vào căn bậc hai của g/L. Nhãn T₀ phân biệt xấp xỉ góc nhỏ với chu kỳ phi tuyến T. Thanh năng lượng có phần trăm đi kèm.
+- **Thấu kính.** Với f = 25 cm và d = 24 hoặc 26 cm, bề dày hình vẽ có thể chạm vật. Đã điều chỉnh độ dày theo tỉ lệ, sửa phần kéo dài tia ảo bị vẽ đè, tăng độ rõ của tiêu điểm và hiển thị trường hợp d = f mà không chia cho 0.
+- **Camera và màn hình hẹp.** Có nút xoay, nâng, hạ, thu, phóng và đặt lại góc nhìn. Giữ camera khi cuộn. Số liệu tiếp tục chạy khi học sinh xem kết quả ở dưới hình. Mô phỏng nghỉ khi cả hình lẫn bảng kết quả ở ngoài vùng nhìn hoặc khi ẩn trang.
+- **Khả năng tiếp cận.** axe phát hiện tên nút đổi ngôn ngữ không khớp chữ hiển thị và thứ tự tiêu đề không liên tục. Đã sửa cả hai, thêm liên kết bỏ qua điều hướng, chỉ báo tiêu điểm, Escape cho menu, nút dừng hoạt ảnh và đơn vị cho trình đọc màn hình.
+- **Triển khai.** Wrangler đã bỏ qua quy tắc chuyển hướng vòng lặp. Đã bỏ quy tắc đó, tạo 404.html dùng chung ứng dụng, thêm noindex cho lỗi, URL chuẩn và siêu dữ liệu chia sẻ cho từng trang.
+- **Nội dung.** Đã rà soát các trang tiếng Việt và tiếng Anh, phần giới thiệu người sáng lập, mục tiêu và đề xuất tài trợ. Các mốc tương lai vẫn là dự kiến. Không tìm thấy số liệu người dùng giả, lời chứng thực hay quan hệ đối tác được dựng lên.
+
+## Phạm vi kiểm chứng
+
+Bộ cũ đạt 8/8 bài Vitest và 4/4 bài Playwright. Sau sửa vật lý đã chạy lại 12/12 và 4/4. Sau sửa camera bộ trình duyệt mở rộng đạt 10/10. Sau sửa hệ thống tiêu đề và hiển thị trên di động, 17/17 bài trình duyệt đã đạt.
+
+- **Mô hình.** So sánh vị trí, thời gian, tầm xa, vận tốc và năng lượng ở nhiều góc, tốc độ và gia tốc. Kiểm tra chu kỳ bằng nghiệm góc nhỏ và chuyển động qua 1/4 chu kỳ, bảo toàn năng lượng và trường hợp tích phân 60 s. Kiểm tra quy ước dấu và phương trình thấu kính tại 1.239 cặp f, d nguyên trên các thanh trượt, kể cả 21 cặp trùng tiêu điểm. Kiểm tra hình học tia tại 6 khoảng cách đại diện.
+- **Giao diện.** Thử menu, logo, các lời mời mở phòng thí nghiệm, thẻ bài học, liên kết trong trang, đổi ngôn ngữ và lưu lựa chọn, thông báo riêng tư, về trang chủ từ 404. Xác nhận địa chỉ mailto, không gửi thư. Thử mọi thanh trượt và ba mức trọng lực, chạy, tạm dừng, tiếp tục, đặt lại, sửa thông số khi đang chạy và chạy lại sau khi chạm đất.
+- **Di động.** 360 × 780 và 390 × 844 với DPR 2 và sự kiện chạm qua Chrome DevTools Protocol. Kéo thanh trượt, kéo camera, chụm/mở hai ngón và chuyển 2D/3D trong cả ba bài. Thu 32 ảnh toàn trang của 8 đường dẫn, 2 ngôn ngữ và 2 chiều rộng. Đã xem ảnh đại diện và kiểm tra tràn ngang bằng mã. Có thêm lượt 1440 × 900 và 375 × 900.
+- **Tiếp cận.** Quét axe trên 8 đường dẫn tiếng Việt ở 360 px và 8 đường dẫn tiếng Anh ở 390 px. Thử bàn phím và so sánh ảnh camera sau từng thao tác. Cho phép dưới 0,1% điểm ảnh thay đổi đáng kể khi đặt lại do làm mịn cạnh. Thử thiếu WebGL khi khởi tạo ở cả ba bài và mất ngữ cảnh khi đang dùng bài quang học.
+
+## Đo tải với cấu hình giả lập
+
+Chạy `npm run profile` trên preview cổng 4173. Trang con lắc, màn hình 360 × 780, DPR 2, giảm tốc CPU 4 lần và đặt navigator.deviceMemory = 2. Mỗi mẫu khoảng 3 giây sau khi tải xong. Đếm cập nhật đồng hồ trong DOM và lấy tỉ lệ thay đổi TaskDuration/Timestamp qua CDP. Đây là phép đo ngắn của luồng chính, không phải FPS, tổng CPU hệ thống hay mức tiêu thụ pin.
+
+| Mẫu trong quá trình sửa | Hiển thị | Số lần cập nhật | Thời gian mô phỏng | Luồng chính bận |
+|---|---|---:|---:|---:|
+| Ban đầu, mặc định | WebGL | 27 | 2,70 s | 100% |
+| Sau tối ưu, mặc định | SVG | 58 | 3,03 s | 24% |
+| Sau tối ưu, tự chọn 3D | WebGL | 54 | 3,00 s | 48% |
+
+Khi báo bộ nhớ ≤ 2 GB hoặc bật tiết kiệm dữ liệu, mặc định dùng SVG. Trong mẫu mặc định sau tối ưu, trình duyệt không yêu cầu gói Scene. KaTeX chỉ dựng lại khi thay đổi tham số. Vite vẫn cảnh báo gói 3D tải riêng khoảng 919 kB, khoảng 249 kB gzip. Kết quả phụ thuộc máy chủ và tải nền.
+
+## Kết quả lượt cuối
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Cài sạch bằng npm ci trong thư mục tạm và dựng production | Đạt |
+| npm run lint | Đạt |
+| npm test | 13/13 đạt |
+| npm run build, gồm kiểm tra kiểu TypeScript | Đạt, đầu ra dist/ |
+| npm run e2e trên Chromium | 19/19 đạt trong khoảng 1,5 phút |
+| Kiểm tra axe trong hai lượt song ngữ | 0 vi phạm được báo cáo trong 16 lần quét |
+| npm run check:pages trên Wrangler 4.177.0 cục bộ | Đạt |
+
+Không ghi nhận lỗi console hoặc ngoại lệ chưa xử lý trong các hành trình có bộ thu lỗi. Wrangler nhận hai quy tắc header. Cả 7 trang hợp lệ trả HTTP 200, hai URL sai ở hai độ sâu trả HTTP 404 và quay lại trang chủ được. Đã kiểm tra các canvas, sitemap, canonical, og:url, logo, ảnh chia sẻ và robots.txt. Wrangler dùng thông tin Request.cf mặc định vì không tải được dữ liệu mô phỏng vị trí. Ứng dụng tĩnh không sử dụng thông tin đó.
+
+## Giới hạn
+
+Chưa thử trên điện thoại Android vật lý, Safari, Firefox, thiết bị đọc màn hình thực, mạng di động chập chờn hoặc môi trường Cloudflare công khai. Không có kết luận về chứng nhận WCAG hay hiệu quả dạy học. Chưa kiểm tra DNS và TLS của tên miền thật. Xem DEPLOYMENT.md để lặp lại kiểm tra trước khi phát hành.
+
+
+## Kiểm tra bản GitHub Pages
+
+Đã chạy lại lint, 13 bài Vitest, 19 bài Playwright và cả hai lệnh build. Đã kiểm tra riêng bản `dist-pages/` dưới tiền tố `/nocticlaw/` trên máy thử với Chromium 390 × 844. Bảy trang, chuyển đổi ngôn ngữ, tải lại từng thí nghiệm và các điều khiển đại diện đều đạt. GitHub báo triển khai thành công từ nhánh `gh-pages`, commit `eaccbdf`, với HTTPS bắt buộc và không có tên miền riêng. Môi trường Codex hạn chế kết nối trực tiếp đến github.io nên lượt trình duyệt này sử dụng bản dựng cục bộ.

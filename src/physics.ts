@@ -1,0 +1,167 @@
+export const rad = Math.PI / 180;
+export function shot(v: number, a: number, g: number, t = 0) {
+  const vx = v * Math.cos(a * rad),
+    u = v * Math.sin(a * rad),
+    T = (2 * u) / g;
+  t = Math.min(t, T);
+  return {
+    vx,
+    vy: u - g * t,
+    x: vx * t,
+    y: (g * t * (T - t)) / 2,
+    T,
+    H: (u * u) / (2 * g),
+    R: vx * T,
+  };
+}
+// Complete elliptic integral of the first kind by arithmetic-geometric mean.
+export function period(L: number, g: number, angle: number) {
+  let a = 1,
+    b = Math.cos((angle * rad) / 2);
+  for (let j = 0; j < 8; j++) [a, b] = [(a + b) / 2, Math.sqrt(a * b)];
+  return (2 * Math.PI * Math.sqrt(L / g)) / a;
+}
+export function swing(q: number, w: number, L: number, g: number, dt: number) {
+  // Velocity Verlet. Limit each small-angle phase step to 1/128 radian.
+  const n = Math.ceil(dt * 128 * Math.sqrt(g / L)),
+    h = dt / (n || 1);
+  for (let i = 0; i < n; i++) {
+    w -= (h * g * Math.sin(q)) / (2 * L);
+    q += w * h;
+    w -= (h * g * Math.sin(q)) / (2 * L);
+  }
+  return { q, w };
+}
+export function lens(f: number, d: number) {
+  const i = d === f ? null : (f * d) / (d - f);
+  return { i, m: i === null ? null : -i / d };
+}
+export type Point = [number, number];
+export type Shape = { p: Point[]; c: string; r?: number; dashed?: boolean };
+export function diagram(
+  id: number,
+  a: number,
+  b: number,
+  g: number,
+  t: number,
+  q: number,
+) {
+  const shapes: Shape[] = [],
+    cyan = "#40f6e3",
+    blue = "#62aaff",
+    gold = "#ffba59",
+    white = "#dcf6ff";
+  function line(c: string, p: Point[], dashed = false) {
+    shapes.push({ c, p, dashed });
+  }
+  function ball(c: string, p: Point, r: number) {
+    shapes.push({ c, p: [p], r });
+  }
+  function arrow(c: string, x: number, y: number, u: number, v: number) {
+    const h = Math.min(0.22, Math.hypot(u, v) * 0.28),
+      z = Math.atan2(v, u);
+    x += u;
+    y += v;
+    line(c, [
+      [x - u, y - v],
+      [x, y],
+    ]);
+    line(c, [
+      [x - h * Math.cos(z - 0.45), y - h * Math.sin(z - 0.45)],
+      [x, y],
+      [x - h * Math.cos(z + 0.45), y - h * Math.sin(z + 0.45)],
+    ]);
+  }
+  const path = (fn: (j: number) => Point) =>
+    Array.from({ length: 81 }, (_, j) => fn(j / 80));
+  let floor = -2,
+    gridStep = 0,
+    lensRadius = 0;
+  if (id === 0) {
+    const { T, H, R, x, y, vx, vy } = shot(a, b, g, t),
+      k = Math.min(7 / R, 3.6 / H);
+    gridStep = 0.5 / k;
+    line(
+      cyan,
+      path((j) => {
+        const s = shot(a, b, g, j * T);
+        return [(s.x - R / 2) * k, s.y * k - 2];
+      }),
+    );
+    const X = (x - R / 2) * k,
+      Y = y * k - 2;
+    arrow(gold, X, Y, vx / a, vy / a);
+    ball(white, [X, Y], 0.13);
+    ball(cyan, [(R * k) / 2, -2], 0.07);
+  } else if (id === 1) {
+    const l = 1.6 + a * 0.8;
+    const pos = (z: number): Point => [l * Math.sin(z), 2 - l * Math.cos(z)];
+    line(
+      blue,
+      path((j) => pos((2 * j - 1) * b * rad)),
+      true,
+    );
+    line(white, [
+      [-0.6, 2],
+      [0.6, 2],
+    ]);
+    line(white, [[0, 2], pos(q)]);
+    ball(cyan, pos(q), 0.25);
+    ball(gold, [0, 2], 0.08);
+    floor = -2.5;
+  } else {
+    const { i, m } = lens(a, b);
+    const k = 4 / Math.max(a * 1.5, b, Math.abs(i ?? 0)),
+      f = a * k,
+      d = b * k,
+      h = 1.45 / Math.max(1, Math.abs(m ?? 1));
+    lensRadius = Math.min(0.16, 0.32 * f, 0.32 * d);
+    line(white, [
+      [-4.6, 0],
+      [4.6, 0],
+    ]);
+    line(
+      cyan,
+      path((j) => [
+        lensRadius * Math.sin(j * 2 * Math.PI),
+        2.2 * Math.cos(j * 2 * Math.PI),
+      ]),
+    );
+    for (const x of [-f, f]) ball(white, [x, 0], Math.min(0.095, 0.27 * f));
+    arrow(cyan, -d, 0, 0, h);
+    // Continue the diverging rays as far as the vertical frame allows.
+    const end = i && i > 0 ? i * k : Math.min(4, (2.2 / h) * d);
+    line(gold, [
+      [-d, h],
+      [0, h],
+      [end, h * (1 - end / f)],
+    ]);
+    line(blue, [
+      [-d, h],
+      [end, (-end * h) / d],
+    ]);
+    if (i !== null && m !== null) {
+      arrow(white, i * k, 0, 0, m * h);
+      if (i < 0) {
+        line(
+          gold,
+          [
+            [0, h],
+            [i * k, m * h],
+          ],
+          true,
+        );
+        line(
+          blue,
+          [
+            [-d, h],
+            [i * k, m * h],
+          ],
+          true,
+        );
+      }
+    }
+    floor = -2.5;
+  }
+  return { shapes, floor, gridStep, lensRadius };
+}
