@@ -57,6 +57,9 @@ try {
               [10, 54, 9.81],
               [50, 85, 1],
               [2, 5, 20],
+              [2, 0, 20, 20],
+              [50, 90, 1.62, 5],
+              [20, 45, 3.71, 0],
             ]) {
         for (let i = 0; i < values.length; i++) {
           fill(sliders[i], values[i]);
@@ -111,7 +114,10 @@ try {
       return { count, problems };
     }, lab);
     console.log(lab, out);
-    assert.equal(out.count, lab === "optics" ? 36 : 84);
+    assert.equal(
+      out.count,
+      lab === "optics" ? 36 : lab === "projectile" ? 168 : 84,
+    );
     assert.deepEqual(out.problems, []);
   }
   assert.deepEqual(errors, []);

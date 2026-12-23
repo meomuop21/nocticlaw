@@ -1,3 +1,4 @@
+import { Impact } from "./Impact";
 import { questions } from "./model";
 import { base, page, routes } from "./routes";
 import { lazy, Suspense, useState, useEffect, useRef } from "react";
@@ -181,7 +182,7 @@ function App() {
         <div className="wrap flex items-center justify-between">
           <a className="brand" href={base}>
             <img src={base + "logo.svg"} width="40" alt="" />
-            NocticLaw
+            NocticLaw <span className="release">V3</span>
           </a>
           <nav
             id="navigation"
@@ -243,19 +244,19 @@ function App() {
               <small className="pill">
                 <i />
                 {l(
-                  "Phòng thí nghiệm vật lý 2D và 3D",
-                  "Interactive 2D and 3D physics lab",
+                  "NocticLaw V3 · Vật lý trực quan",
+                  "NocticLaw V3 · Visual physics",
                 )}
               </small>
               <h1>
-                {l("Khám phá vật lý", "Explore physics")}
+                {l("Học vật lý", "Explore physics")}
                 <br />
-                <em>{l("qua hình ảnh 2D và 3D", "in 2D and 3D")}</em>
+                <em>{l("từ điều em thấy", "through observation")}</em>
               </h1>
               <p>
                 {l(
-                  "Bắt đầu từ một câu hỏi quen thuộc. Quan sát chuyển động, chạm vào công thức và tự kiểm chứng dự đoán qua năm bước.",
-                  "Start with an everyday question. Watch the motion, tap the equations and put your prediction to the test in five steps.",
+                  "Vì sao bóng vẫn bay về phía trước ở đỉnh? Dự đoán, tách chuyển động, đọc đồ thị rồi tự giải bài toán qua chín bước.",
+                  "Why does a ball still move forward at its peak? Predict, separate motions, read graphs and solve a problem in nine stages.",
                 )}
               </p>
               <div className="actions">
@@ -272,7 +273,7 @@ function App() {
         {(page === 0 || page === 1) && (
           <section id="library" tabIndex={-1}>
             <small>
-              <FlaskConical size={17} /> Noctic Lab
+              <FlaskConical size={17} /> Noctic Lab · NocticLaw V3
             </small>
             <div className="flex items-center justify-between">
               <Heading>
@@ -292,7 +293,7 @@ function App() {
                   <Art i={i} />
                   <div>
                     <small>
-                      0{i + 1} /{" "}
+                      0{i + 1} · {l("9 bước", "9 stages")} /{" "}
                       {i === 2
                         ? l("Quang học", "Optics")
                         : l("Cơ học", "Mechanics")}
@@ -314,31 +315,7 @@ function App() {
             <Heading>
               {l("Đưa thí nghiệm đến gần hơn", "Bringing experiments closer")}
             </Heading>
-            <p>
-              {l(
-                "Ở vùng nông thôn, thiếu thiết bị và mạng chậm có thể hạn chế giờ thực hành. Noctic Lab hiện có ba mô phỏng miễn phí, không cần tài khoản. Tác động học tập chưa được đo lường.",
-                "In rural communities, limited equipment and slow internet can restrict practice. Noctic Lab currently offers three free simulations without accounts. Learning impact has yet to be measured.",
-              )}
-            </p>
-            {(en
-              ? [
-                  "Test on entry-level phones",
-                  "Invite teachers to review Vietnamese lessons",
-                  "Pilot offline access and evaluate understanding",
-                ]
-              : [
-                  "Thử trên điện thoại cấu hình thấp",
-                  "Mời giáo viên rà soát bài học tiếng Việt",
-                  "Thử truy cập ngoại tuyến và đánh giá mức độ hiểu bài",
-                ]
-            ).map((s, i) => (
-              <p key={s}>
-                <b className="accent">
-                  {l("Dự kiến tháng", "Planned month")} {i + 1}
-                </b>{" "}
-                · {s}
-              </p>
-            ))}
+            <Impact l={l} />
             {launch}
           </section>
         )}
@@ -365,8 +342,10 @@ function App() {
         )}
       </main>
       <footer className="wrap">
-        NocticLaw · {l("Khoa học không rào cản.", "Science without barriers.")}{" "}
-        · MVP
+        <span>
+          NocticLaw V3 · <code>{import.meta.env.VITE_COMMIT}</code> ·{" "}
+          {l("Khoa học không rào cản.", "Science without barriers.")} · MVP
+        </span>
         <details>
           <summary>{l("Quyền riêng tư", "Privacy")}</summary>
           {l(

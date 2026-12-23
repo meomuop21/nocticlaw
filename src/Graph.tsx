@@ -6,14 +6,57 @@ import {
   type PointerEvent,
 } from "react";
 import { ChartSpline, ChevronDown } from "lucide-react";
-import { colors, n, type Translate, type Frame } from "./model";
+import { colors, local, n, type Translate, type Frame } from "./model";
 import { plotSamples, type Curve } from "./plot";
 
-type Plot = { name: string; unit: string; keys: Curve[] };
+type Plot = { name: string; tip?: string; unit: string; keys: Curve[] };
 const options = (l: Translate): Plot[][] => [
   [
-    { name: l("Độ cao", "Height"), unit: "m", keys: ["y"] },
-    { name: l("Vận tốc", "Velocity"), unit: "m/s", keys: ["vₓ", "vᵧ"] },
+    {
+      name: l("Độ cao", "Height"),
+      unit: "m",
+      keys: ["y"],
+      tip: l(
+        "Độ dốc là vᵧ. Đường cong nằm ngang ở đỉnh.",
+        "Slope gives vᵧ. The curve levels off at the peak.",
+      ),
+    },
+    {
+      name: l("Độ dời ngang", "Horizontal displacement"),
+      unit: "m",
+      keys: ["x"],
+      tip: l(
+        "Đường thẳng có độ dốc vₓ. Mỗi giây đi ngang cùng một quãng.",
+        "The line has slope vₓ. Equal times give equal horizontal steps.",
+      ),
+    },
+    {
+      name: l("Vận tốc ngang", "Horizontal velocity"),
+      unit: "m/s",
+      keys: ["vₓ"],
+      tip: l(
+        "Đường nằm ngang vì không có lực ngang. Độ dốc bằng 0.",
+        "No horizontal force. The flat line has zero slope.",
+      ),
+    },
+    {
+      name: l("Vận tốc đứng", "Vertical velocity"),
+      unit: "m/s",
+      keys: ["vᵧ"],
+      tip: l(
+        "Độ dốc là −g. vᵧ giảm đều, bằng 0 ở đỉnh.",
+        "Slope is −g. Vertical velocity decreases uniformly and is zero at the peak.",
+      ),
+    },
+    {
+      name: l("Gia tốc đứng", "Vertical acceleration"),
+      unit: "m/s²",
+      keys: ["aᵧ"],
+      tip: l(
+        "Gia tốc không đổi, kể cả ở đỉnh. Dấu âm chỉ chiều xuống.",
+        "Acceleration is constant, even at the peak. Negative means down.",
+      ),
+    },
   ],
   [
     { name: l("Năng lượng", "Energy"), unit: "J", keys: ["K", "U"] },
@@ -26,20 +69,25 @@ const options = (l: Translate): Plot[][] => [
 ];
 function tick(x: number) {
   if (Math.abs(x) < 1e-9) return "0";
-  return Number(x.toPrecision(3)).toString();
+  return local(Number(x.toPrecision(3)));
 }
 export function Graph({
   m,
   l,
   onSeek,
+  index,
+  setIndex,
+  showLoss,
   onDistance,
 }: {
   m: Frame;
   l: Translate;
   onSeek: (t: number) => void;
+  index: number;
+  setIndex: (i: number) => void;
+  showLoss: boolean;
   onDistance?: (d: number) => void;
 }) {
-  const [index, setIndex] = useState(0);
   const [preference, setOpen] = useState<boolean | null>(null);
   const [wide, setWide] = useState(
     () => matchMedia("(min-width: 768px)").matches,
@@ -53,10 +101,12 @@ export function Graph({
     return () => query.removeEventListener("change", update);
   }, []);
   const open = preference ?? wide;
-  const { id, a, b, g, ball, pend, opt } = m;
+  const { id, y0, a, b, g, ball, pend, opt } = m;
   const charts = options(l)[id],
     chart = charts[index];
   const live: Record<Curve, number | null> = {
+    x: ball.x,
+    aᵧ: -g,
     y: ball.y,
     vₓ: ball.vx,
     vᵧ: ball.vy,
@@ -82,8 +132,12 @@ export function Graph({
     top = 14,
     bottom = height - 28;
   const angle = id === 2 ? 0 : b;
-  const sample = useMemo(() => plotSamples(id, a, angle, g), [id, a, angle, g]);
+  const sample = useMemo(
+    () => plotSamples(id, a, angle, g, y0),
+    [id, a, angle, g, y0],
+  );
   const { extent, from } = sample;
+  const span = extent - from || 1;
   const axis = id === 2 ? "d (cm)" : "t (s)";
   const current = id === 2 ? b : m.fraction * extent;
   const { min, max, paths } = useMemo(() => {
@@ -91,10 +145,11 @@ export function Graph({
       .filter((p) => id !== 2 || Number.isInteger(p.at))
       .flatMap((p) => chart.keys.map((k) => p[k] ?? 0));
     const low = Math.min(0, ...values),
-      max = Math.max(0, ...values);
+      high = Math.max(0, ...values),
+      max = high > 0 ? Math.max(high, -low / 3) : high;
     // At shallow launch angles vₓ can exceed |vᵧ| by an order of magnitude.
     // Reserve at least a quarter of the plot for negative values in that case.
-    const min = low < 0 ? Math.min(low, -max / 3) : low;
+    const min = low < 0 ? Math.min(low, -max / 3) : low === max ? -1 : low;
     const paths = chart.keys.map((k) => {
       let pen = false;
       return sample.data
@@ -106,7 +161,7 @@ export function Graph({
           }
           const cmd = pen ? "L" : "M";
           pen = true;
-          const x = left + ((p.at - from) * (right - left)) / (extent - from),
+          const x = left + ((p.at - from) * (right - left)) / span,
             y = top + ((max - v) * (bottom - top)) / (max - min);
           return cmd + x.toFixed(2) + " " + y.toFixed(2);
         })
@@ -114,10 +169,9 @@ export function Graph({
     });
     return { min, max, paths };
   }, [sample, index, left, right, bottom, from, extent, id]);
-  const x = (v: number) =>
-    left + ((v - from) / (extent - from)) * (right - left);
+  const x = (v: number) => left + ((v - from) / span) * (right - left);
   const y = (v: number) => top + ((max - v) / (max - min)) * (bottom - top);
-  const editable = id !== 2 || !!onDistance;
+  const editable = extent > 0 && (id !== 2 || !!onDistance);
   const step = id === 2 ? 1 : extent / 32;
   function change(pos: number) {
     pos = Math.max(from, Math.min(extent, pos));
@@ -150,7 +204,7 @@ export function Graph({
       ? [2, 15, 30, 45, 60]
       : [0, extent / 4, extent / 2, (extent * 3) / 4, extent];
   return (
-    <section className="plot">
+    <section className={"plot plot-" + id}>
       <div className="plot-bar">
         <button
           className="plot-toggle"
@@ -166,13 +220,15 @@ export function Graph({
           {charts.map(({ name }, j) => (
             <button
               key={j}
+              title={name}
+              aria-label={name + " (" + charts[j].unit + ")"}
               aria-pressed={j === index}
               onClick={() => {
                 setIndex(j);
                 setOpen(true);
               }}
             >
-              {name}
+              {id === 0 ? charts[j].keys[0] : name}
             </button>
           ))}
         </div>
@@ -183,146 +239,185 @@ export function Graph({
             <div className="legend">
               {chart.keys.map((k) => (
                 <span key={k} style={{ color: colors[k] }}>
-                  <i />
+                  <i /> {id === 0 ? chart.name + " · " : ""}
                   {k} {live[k] === null ? "—" : n(live[k]!) + " " + chart.unit}
                 </span>
               ))}
               <span>{atLabel}</span>
             </div>
-            <svg
-              className={"curve" + (editable ? " interactive" : "")}
-              ref={ref}
-              viewBox={`0 0 ${width} ${height}`}
-              role={editable ? "slider" : "img"}
-              tabIndex={editable ? 0 : undefined}
-              aria-label={
-                chart.name +
-                " · " +
-                axis +
-                (editable ? "" : " · " + atLabel + " · " + summary)
-              }
-              aria-valuetext={editable ? atLabel + " · " + summary : undefined}
-              aria-valuemin={editable ? from : undefined}
-              aria-valuemax={editable ? extent : undefined}
-              aria-valuenow={editable ? current : undefined}
-              onPointerDown={(e) => {
-                if (editable && e.button === 0) {
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                  drag(e);
+            {extent === 0 ? (
+              <p className="zero">
+                {l(
+                  "T = 0 s. Bóng đã ở mặt đất. Tăng góc hoặc độ cao để có khoảng bay.",
+                  "T = 0 s. Already on the ground. Increase height or angle to get a flight interval.",
+                )}
+              </p>
+            ) : (
+              <svg
+                className={"curve" + (editable ? " interactive" : "")}
+                ref={ref}
+                viewBox={`0 0 ${width} ${height}`}
+                role={editable ? "slider" : "img"}
+                tabIndex={editable ? 0 : undefined}
+                aria-label={
+                  chart.name +
+                  " · " +
+                  axis +
+                  (editable ? "" : " · " + atLabel + " · " + summary)
                 }
-              }}
-              onPointerMove={drag}
-              onKeyDown={(e) => {
-                if (!editable) return;
-                const v: Record<string, number> = {
-                  ArrowLeft: current - step,
-                  ArrowRight: current + step,
-                  ArrowUp: current + step,
-                  ArrowDown: current - step,
-                  Home: from,
-                  End: extent,
-                };
-                if (Object.hasOwn(v, e.key)) {
-                  e.preventDefault();
-                  change(v[e.key]);
+                aria-valuetext={
+                  editable ? atLabel + " · " + summary : undefined
                 }
-              }}
-            >
-              <defs>
-                <clipPath id="plotarea">
-                  <rect
-                    x={left}
-                    y={top}
-                    width={right - left}
-                    height={bottom - top}
-                  />
-                </clipPath>
-              </defs>
-              {[max, min < 0 && max > 0 ? 0 : (max + min) / 2, min].map(
-                (v, i) => (
+                aria-valuemin={editable ? from : undefined}
+                aria-valuemax={editable ? extent : undefined}
+                aria-valuenow={editable ? current : undefined}
+                onPointerDown={(e) => {
+                  if (editable && e.button === 0) {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    drag(e);
+                  }
+                }}
+                onPointerMove={drag}
+                onKeyDown={(e) => {
+                  if (!editable) return;
+                  const v: Record<string, number> = {
+                    ArrowLeft: current - step,
+                    ArrowRight: current + step,
+                    ArrowUp: current + step,
+                    ArrowDown: current - step,
+                    Home: from,
+                    End: extent,
+                  };
+                  if (Object.hasOwn(v, e.key)) {
+                    e.preventDefault();
+                    change(v[e.key]);
+                  }
+                }}
+              >
+                <defs>
+                  <clipPath id="plotarea">
+                    <rect
+                      x={left}
+                      y={top}
+                      width={right - left}
+                      height={bottom - top}
+                    />
+                  </clipPath>
+                </defs>
+                {[max, min < 0 && max > 0 ? 0 : (max + min) / 2, min].map(
+                  (v, i) => (
+                    <g key={i}>
+                      <path
+                        d={`M${left} ${y(v)}H${right}`}
+                        stroke={v === 0 ? "#486489" : "#253952"}
+                      />
+                      <text x={left - 9} y={y(v) + 4} textAnchor="end">
+                        {tick(v)}
+                      </text>
+                    </g>
+                  ),
+                )}
+                {xTicks.map((v, i) => (
                   <g key={i}>
                     <path
-                      d={`M${left} ${y(v)}H${right}`}
-                      stroke={v === 0 ? "#486489" : "#253952"}
+                      d={`M${x(v)} ${top}V${bottom}`}
+                      stroke="#263c56"
+                      strokeDasharray="3 4"
                     />
-                    <text x={left - 9} y={y(v) + 4} textAnchor="end">
-                      {tick(v)}
+                    <text
+                      x={x(v) + (i === 4 ? 12 : 0)}
+                      y={bottom + 19}
+                      textAnchor={i === 4 ? "end" : "middle"}
+                    >
+                      {i === 2 ? axis : tick(v)}
                     </text>
                   </g>
-                ),
-              )}
-              {xTicks.map((v, i) => (
-                <g key={i}>
-                  <path
-                    d={`M${x(v)} ${top}V${bottom}`}
-                    stroke="#263c56"
-                    strokeDasharray="3 4"
-                  />
-                  <text
-                    x={x(v) + (i === 4 ? 12 : 0)}
-                    y={bottom + 19}
-                    textAnchor={i === 4 ? "end" : "middle"}
-                  >
-                    {i === 2 ? axis : tick(v)}
-                  </text>
-                </g>
-              ))}
-              {id === 2 && (
-                <g>
-                  <path
-                    d={`M${x(a)} ${top}V${bottom}`}
-                    stroke={colors.f}
-                    strokeDasharray="4 4"
-                  />
-                  <text x={x(a) + 5} y={top + 9} fill={colors.f}>
-                    f
-                  </text>
-                </g>
-              )}
-              <g clipPath="url(#plotarea)">
-                {paths.map((d, j) => (
-                  <path
-                    key={j}
-                    d={d}
-                    fill="none"
-                    stroke={colors[chart.keys[j]]}
-                    strokeWidth="2.3"
-                    strokeLinejoin="round"
-                  />
                 ))}
-              </g>
-              <path
-                className="cursor-line"
-                d={`M${x(current)} ${top}V${bottom}`}
-                stroke="#d0e7fa"
-                strokeWidth="1.5"
-              />
-              {chart.keys.map(
-                (k) =>
-                  live[k] !== null && (
-                    <circle
-                      key={k}
-                      data-curve={k}
-                      cx={x(current)}
-                      cy={y(live[k]!)}
-                      r="5"
-                      fill={colors[k]}
-                      stroke="#071627"
-                      strokeWidth="2"
+                {id === 2 && (
+                  <g>
+                    <path
+                      d={`M${x(a)} ${top}V${bottom}`}
+                      stroke={colors.f}
+                      strokeDasharray="4 4"
                     />
-                  ),
-              )}
-            </svg>
+                    <text x={x(a) + 5} y={top + 9} fill={colors.f}>
+                      f
+                    </text>
+                  </g>
+                )}
+                <g clipPath="url(#plotarea)">
+                  {showLoss && index === 3 && (
+                    <g data-area="gravity">
+                      <path
+                        d={`M${left} ${y(ball.u)} H${x(current)} V${y(ball.vy)} Z`}
+                        fill={colors.g}
+                        fillOpacity=".25"
+                        stroke={colors.g}
+                        strokeDasharray="4 4"
+                      />
+                    </g>
+                  )}
+                  {paths.map((d, j) => (
+                    <path
+                      key={j}
+                      d={d}
+                      fill="none"
+                      stroke={colors[chart.keys[j]]}
+                      strokeWidth="2.3"
+                      strokeLinejoin="round"
+                    />
+                  ))}
+                </g>
+                <path
+                  className="cursor-line"
+                  d={`M${x(current)} ${top}V${bottom}`}
+                  stroke="#d0e7fa"
+                  strokeWidth="1.5"
+                />
+                {chart.keys.map(
+                  (k) =>
+                    live[k] !== null && (
+                      <circle
+                        key={k}
+                        data-curve={k}
+                        cx={x(current)}
+                        cy={y(live[k]!)}
+                        r="5"
+                        fill={colors[k]}
+                        stroke="#071627"
+                        strokeWidth="2"
+                      />
+                    ),
+                )}
+              </svg>
+            )}
             <div className="graph-tip">
-              {id === 2
-                ? l("Đường đứt chỉ tiêu cự. ", "Dashes mark the focus. ") +
-                  (editable
-                    ? l("Kéo để dịch vật.", "Drag to move the object.")
-                    : l("Đổi d ở bước Quan sát.", "Change d in Observe."))
-                : (id === 1
-                    ? l("Thời gian trong một chu kỳ. ", "Time within a cycle. ")
-                    : "") +
-                  l("Kéo trên đồ thị để tua.", "Drag the graph to seek.")}
+              {showLoss && index === 3 ? (
+                l(
+                  "Diện tích tam giác đỏ là độ hụt so với khi không có trọng lực",
+                  "Red triangle area gives the drop compared with no gravity",
+                ) +
+                " · ½gt² = " +
+                n((g * current ** 2) / 2) +
+                " m"
+              ) : id === 0 ? (
+                chart.tip
+              ) : (
+                <>
+                  {id === 2
+                    ? l("Đường đứt chỉ tiêu cự. ", "Dashes mark the focus. ") +
+                      (editable
+                        ? l("Kéo để dịch vật.", "Drag to move the object.")
+                        : l("Đổi d ở bước Quan sát.", "Change d in Observe."))
+                    : (id === 1
+                        ? l(
+                            "Thời gian trong một chu kỳ. ",
+                            "Time within a cycle. ",
+                          )
+                        : "") +
+                      l("Kéo trên đồ thị để tua.", "Drag the graph to seek.")}
+                </>
+              )}
             </div>
           </>
         )}

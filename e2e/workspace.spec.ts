@@ -126,7 +126,10 @@ for (const [width, height] of screens) {
         if (!desktop) await press(".rail-trigger");
         await press(".step-link[aria-current=step]");
         if (!desktop) await press(".rail-trigger");
-        await press("li:nth-child(3) .step-link");
+        await press("li:nth-child(2) .step-link");
+        await p.locator(".predict .choices button").first().click();
+        if (!desktop) await press(".rail-trigger");
+        await press("li:nth-child(" + (id === 0 ? 5 : 4) + ") .step-link");
         await expect(p.locator(".formula-panel")).toBeVisible();
         if (phone) await press(".plot-toggle");
         await expect(p.locator(".curve")).toBeVisible();
@@ -155,7 +158,9 @@ for (const [width, height] of screens) {
         await press(".formula-toggle");
         await expect(p.locator(".living")).toBeHidden();
         await press(".formula-toggle");
-        await p.locator(".mathline button").first().click();
+        const key = p.locator(".mathline button").first();
+        if ((await key.getAttribute("aria-pressed")) === "false")
+          await key.click();
         await expect(p.locator(".illuminated").first()).toBeVisible();
         await p.evaluate(() => scrollTo(0, 0));
         if (landscape) await press(".fullscreen");
@@ -194,9 +199,9 @@ for (const [width, height] of screens) {
             expect((await side.boundingBox())!.width).toBeLessThan(starting);
             await separator.dblclick();
             await p.locator(".stage").press("Home");
-            await expect(p.locator("output")).toHaveText("0.00 s");
+            await expect(p.locator("output")).toHaveText("0,00 s");
             await p.locator(".stage").press("ArrowRight");
-            await expect(p.locator("output")).not.toHaveText("0.00 s");
+            await expect(p.locator("output")).not.toHaveText("0,00 s");
             await p.locator(".stage").press("Space");
             await expect(p.locator(".play")).toHaveText("Tạm dừng");
             await p.locator(".stage").press("Space");
@@ -256,11 +261,11 @@ test("shallow launch, short flight and rotation keep readable graphs and lesson 
   await p.locator(".free-toggle").click();
   await p.locator("aside input").nth(1).fill("5");
   await p.locator(".plot-toggle").click();
-  await p.locator(".graph-picks button:last-child").click();
+  await p.locator(".graph-picks button").nth(3).click();
   for (const height of [false, true]) {
     if (height) {
       await p.locator("aside input").first().fill("2");
-      await p.locator("aside input").last().fill("20");
+      await p.locator("aside input").nth(2).fill("20");
       await p.locator(".graph-picks button:first-child").click();
     }
     await inspect(p, info, height ? "short" : "shallow");

@@ -5,10 +5,11 @@
 The [public project site](https://meomuop21.github.io/nocticlaw/) uses the root of the `gh-pages` branch. Source lives on `main`. The site uses GitHub's HTTPS hostname and has no custom domain.
 
 1. Use Node 24 and run `npm ci`, `npm run lint`, `npm test`, `npm run build` and `npm run e2e`.
-2. Run `npm run build:github`. The output in `dist-pages/` includes the /nocticlaw/ asset prefix, per-page directories, metadata, 404 page and .nojekyll. The root-hosted dist/ build uses different paths.
+2. Commit the verified source on main, then run `npm run build:github` again to embed the seven-character source commit in the V3 footer. The build needs a Git checkout. The output in `dist-pages/` includes the /nocticlaw/ asset prefix, per-page directories, metadata, 404 page and .nojekyll. The root-hosted dist/ build uses different paths.
 3. For an authorized release, publish only the contents of dist-pages/ to the root of gh-pages, preserving its history. Include .nojekyll and omit the Cloudflare-only _headers. Check the Pages branch settings before publishing. A push to main alone does not update the live site.
 4. Wait for the GitHub Pages deployment for that commit to succeed, then run `npm run check:github` from a network with access to the site. This tests mobile navigation, locale switching, all three guided lessons in 2D and WebGL, key moments, symbol highlights, interactive graph cursors, free-mode controls and the desktop three-column layout in Chromium. Pass a staging URL with the same base path ending in /nocticlaw/ as a positional argument to test a staged copy.
-5. To roll back, revert the affected release commit on gh-pages and verify the new deployment.
+5. Run `gh workflow run check-pages.yml --ref main` at the published source revision. A manual run checks the V3 footer against the triggering commit and verifies there is no registered service worker in the fresh browser. For a local check with a known deployment revision set EXPECT_SOURCE to its seven-character hash. If the CDN still returns an older index, wait for revalidation and rerun the check before announcing the release.
+6. To roll back, revert the affected release commit on gh-pages and verify the new deployment.
 
 ## Cloudflare Pages (alternative for root hosting)
 

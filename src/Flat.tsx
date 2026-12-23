@@ -128,29 +128,19 @@ export function Flat({ m }: { m: Frame }) {
             fill="none"
             strokeWidth=".04"
           />
-          <path d="M4.4 -2.3V.5" stroke="#a0bfce" strokeWidth=".12" />
-          <rect
-            x="3.77"
-            y=".1"
-            width="1.2"
-            height=".8"
-            stroke="#d9effe"
-            strokeWidth=".08"
-            fill="#317092"
-          />
           <path
-            d="M3.6 .22L3.77 -.36H4.2L4.38 .22M3.86 .22L3.99 -.36L4.15 .22"
-            stroke="#d9effe"
-            strokeWidth=".04"
-            fill="none"
+            d="M-4.2 -2.24H-2.8M-3.5 -2.24v.24"
+            stroke="#8dbdcd"
+            strokeWidth=".06"
           />
-          <path
-            d="M3.97 .21V.57H4.6V.21Z"
-            fill="none"
-            stroke="#dcf6ff"
-            strokeWidth=".045"
-          />
-          <path d="M3.56 .22H4.4" stroke="#ff7534" strokeWidth=".1" />
+          {m.y0 > 0 && (
+            <path
+              d={"M-3.5 -2.24V" + (m.shapes[0].p[0][1] - 0.24) + "h.34h-.68"}
+              stroke="#6597ad"
+              strokeWidth=".1"
+              fill="none"
+            />
+          )}
           <g transform={`translate(${x} ${y})`}>
             <circle r=".25" fill="url(#ball-shade)" />
             <path
@@ -190,7 +180,23 @@ export function Flat({ m }: { m: Frame }) {
             strokeWidth=".065"
           />
           <circle cy={2} r=".14" fill="#fff" />
-          <circle cx={x} cy={y} r=".29" fill="url(#ball-shade)" />
+          <g transform={`rotate(${m.angle} 0 2)`}>
+            <path
+              d={`M0 2L-.5 ${2 - m.length}H.5Z`}
+              stroke="#8cecd8"
+              strokeWidth=".04"
+              fill="none"
+            />
+            <rect
+              x="-.68"
+              y={1.89 - m.length}
+              width="1.36"
+              height=".22"
+              rx=".1"
+              fill="url(#bar)"
+            />
+            <circle cy={2 - m.length} r=".11" fill="white" />
+          </g>
         </>
       ) : (
         <>
@@ -203,7 +209,11 @@ export function Flat({ m }: { m: Frame }) {
             strokeWidth=".24"
           />
           <ellipse
-            rx={Math.max(0.62, m.lensRadius)}
+            rx={Math.min(
+              0.56,
+              Math.abs(m.glass.x) * 0.42,
+              Math.abs(m.glass.imageX ?? 2) * 0.42,
+            )}
             ry={2.18}
             stroke="#ffd593"
             strokeWidth=".08"
@@ -218,7 +228,8 @@ export function Flat({ m }: { m: Frame }) {
             opacity=".7"
           />
           {letter(m.glass.x, m.glass.h, "#49eece")}
-          {m.glass.imageX !== null &&
+          {m.showImage &&
+            m.glass.imageX !== null &&
             m.glass.imageH !== null &&
             letter(m.glass.imageX, m.glass.imageH, "#ff9ac7")}
         </>

@@ -2,7 +2,7 @@ import { expect, test, type Page, type Locator } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const headings = {
-  "/": ["Khám phá vật lý", "Explore physics"],
+  "/": ["Học vật lý", "Explore physics"],
   "/lab": ["Thư viện thí nghiệm", "Experiment library"],
   "/about": ["Khoa học không rào cản", "Science without barriers"],
   "/impact": ["Đưa thí nghiệm đến gần hơn", "Bringing experiments closer"],
@@ -166,6 +166,7 @@ test("desktop navigation, skip link, atom and every CTA", async ({
 }) => {
   const errors = errorsFor(p);
   await p.goto("/");
+  await expect(p.locator(".skip")).toBeAttached();
   await p.keyboard.press("Tab");
   await expect(p.locator(".skip")).toBeFocused();
   await p.keyboard.press("Enter");

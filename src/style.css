@@ -320,7 +320,7 @@ label {
   display: block;
   margin: 10px 0;
 }
-strong {
+label strong {
   float: right;
 }
 input {
@@ -687,4 +687,59 @@ footer summary {
   .results > div:last-child:nth-child(odd) {
     grid-column: 1/-1;
   }
+}
+.release {
+  font-size: 11px;
+  padding: 3px 6px;
+  border: 1px solid #22746f;
+  background: #093438;
+  color: #86ffeb;
+  border-radius: 6px;
+  letter-spacing: 0.04em;
+}
+.impact h2 {
+  font-size: clamp(22px, 3vw, 32px);
+  margin: 40px 0 0;
+}
+.impact h3 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 12px 0 0;
+  letter-spacing: -0.02em;
+}
+.impact p {
+  margin: 12px 0 28px;
+}
+.milestone {
+  border-left: 2px solid #287970;
+  padding-left: 18px;
+}
+.impact details {
+  max-width: none;
+  border-block: 1px solid #294562;
+  padding: 17px 0;
+  margin-bottom: 32px;
+}
+.impact summary {
+  color: #83e8df;
+  font-weight: 600;
+}
+.impact table {
+  font-size: 14px;
+  width: 100%;
+  text-align: right;
+  color: #cfdeef;
+}
+.impact caption {
+  text-align: left;
+  font-weight: 600;
+  color: white;
+}
+.impact th,
+.impact td {
+  border-bottom: 1px solid #294562;
+  padding: 12px 5px;
+}
+.impact th:first-child {
+  text-align: left;
 }

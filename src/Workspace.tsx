@@ -16,6 +16,8 @@ import type { Translate } from "./model";
 type RailProps = {
   id: number;
   stage: number;
+  goal: string;
+  canVisit: (n: number) => boolean;
   steps: string[];
   free: boolean;
   move: (next: number) => void;
@@ -26,6 +28,8 @@ export function Lessons({
   id,
   stage,
   steps,
+  goal,
+  canVisit,
   free,
   move,
   toggle,
@@ -33,7 +37,7 @@ export function Lessons({
 }: RailProps) {
   const [open, expand] = useState(false);
   const topics = [
-    l("Ném bóng rổ", "Basketball"),
+    l("Ném xiên", "Projectile"),
     l("Con lắc đơn", "Pendulum"),
     l("Kính lúp", "Magnifying glass"),
   ];
@@ -51,7 +55,9 @@ export function Lessons({
       >
         <ListChecks />
         {lead}
-        <span>{stage + 1}/5</span>
+        <span>
+          {stage + 1}/{steps.length}
+        </span>
         <span className="mini-meter">
           {steps.map((name, j) => (
             <i key={name} className={j <= stage ? "filled" : ""} />
@@ -64,16 +70,20 @@ export function Lessons({
           <div className="rail-title">
             <ListChecks size={18} />
             {l("Bài học", "Lesson")}
-            <span>{stage + 1}/5</span>
+            <span>
+              {stage + 1}/{steps.length}
+            </span>
           </div>
           <div className="rail-meter">
-            <i style={{ width: (stage + 1) * 20 + "%" }} />
+            <i style={{ width: ((stage + 1) * 100) / steps.length + "%" }} />
           </div>
+          <p className="rail-goal">{goal}</p>
           <ol>
             {steps.map((s, j) => (
               <li key={j}>
                 <button
                   className="step-link"
+                  disabled={!canVisit(j)}
                   aria-current={!free && stage === j ? "step" : undefined}
                   onClick={() => {
                     if (free && j === stage) toggle();

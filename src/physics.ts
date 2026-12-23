@@ -1,18 +1,27 @@
 export const rad = Math.PI / 180;
-export function shot(v: number, a: number, g: number, t = 0) {
-  const vx = v * Math.cos(a * rad),
-    u = v * Math.sin(a * rad),
-    T = (2 * u) / g;
-  t = Math.min(t, T);
+// Coordinates in metres, measured from the ground below release. Time never extends past contact.
+export function shot(v: number, a: number, g: number, t = 0, y0 = 0) {
+  const vx = a === 90 ? 0 : v * Math.cos(a * rad),
+    u = v * Math.sin(a * rad);
+  const apex = u / g,
+    T = (u + Math.sqrt(u * u + 2 * g * y0)) / g;
+  t = Math.max(0, Math.min(t, T));
   return {
     vx,
+    u,
+    apex,
     vy: u - g * t,
     x: vx * t,
-    y: (g * t * (T - t)) / 2,
+    y: t === T ? 0 : Math.max(0, y0 + t * (u - (g * t) / 2)),
     T,
-    H: (u * u) / (2 * g),
+    H: y0 + (u * u) / (2 * g),
     R: vx * T,
   };
+}
+// One calibration for both axes. A comparison uses the larger of both extents.
+export function metresPerUnit(v: number, a: number, g: number, y0 = 0) {
+  const { R, H } = shot(v, a, g, 0, y0);
+  return Math.max(R / 7, H / 3.6) || 1;
 }
 // Complete elliptic integral of the first kind by arithmetic-geometric mean.
 export function period(L: number, g: number, angle: number) {
@@ -45,6 +54,8 @@ export function diagram(
   g: number,
   t: number,
   q: number,
+  y0 = 0,
+  fixedScale = 0,
 ) {
   const shapes: Shape[] = [],
     cyan = "#40f6e3",
@@ -78,21 +89,21 @@ export function diagram(
     gridStep = 0,
     lensRadius = 0;
   if (id === 0) {
-    const { T, H, R, x, y, vx, vy } = shot(a, b, g, t),
-      k = Math.min(7 / R, 3.6 / H);
+    const { T, x, y, vx, vy } = shot(a, b, g, t, y0),
+      k = 1 / (fixedScale || metresPerUnit(a, b, g, y0));
     gridStep = 0.5 / k;
     line(
       cyan,
       path((j) => {
-        const s = shot(a, b, g, j * T);
-        return [(s.x - R / 2) * k, s.y * k - 2];
+        const s = shot(a, b, g, j * T, y0);
+        return [s.x * k - 3.5, s.y * k - 2];
       }),
     );
-    const X = (x - R / 2) * k,
+    const X = x * k - 3.5,
       Y = y * k - 2;
-    arrow(gold, X, Y, vx / a, vy / a);
+    arrow(gold, X, Y, vx / (a || 1), vy / (a || 1));
     ball(white, [X, Y], 0.13);
-    ball(cyan, [(R * k) / 2, -2], 0.07);
+    ball(cyan, [shapes[0].p[80][0], -2], 0.07);
   } else if (id === 1) {
     const l = 1.6 + a * 0.8;
     const pos = (z: number): Point => [l * Math.sin(z), 2 - l * Math.cos(z)];

@@ -50,7 +50,7 @@ for (const width of [1440, 375])
       await sliders.first().press("ArrowRight");
       if (j === 0) {
         await page.getByText("Moon").click();
-        await expect(sliders.last()).toHaveValue("1.62");
+        await expect(sliders.nth(2)).toHaveValue("1.62");
       }
       if (j !== 2) {
         await page.getByText("Play", { exact: true }).click();
@@ -83,12 +83,13 @@ test("Vietnamese with WebGL unavailable and reduced motion", async ({
   });
   await page.goto("/projectile");
   await expect(page.locator(".stage svg")).toBeVisible();
-  await page.getByText("Chạy", { exact: true }).click();
-  await expect(page.locator("output")).not.toHaveText("0.00 s");
-  await page.getByText("Tạm dừng", { exact: true }).click();
   await page.locator(".free-toggle").click();
+  await page.getByText("Chạy", { exact: true }).click();
+  await expect(page.locator("output")).not.toHaveText("0,00 s");
+  await page.getByText("Tạm dừng", { exact: true }).click();
+
   await page.getByText("Sao Hỏa").click();
-  await expect(page.locator("aside input").last()).toHaveValue("3.71");
+  await expect(page.locator("aside input").nth(2)).toHaveValue("3.71");
 });
 test("touch navigation and switching renderers", async ({ browser }) => {
   const page = await browser.newPage({
@@ -106,7 +107,8 @@ test("touch navigation and switching renderers", async ({ browser }) => {
   await page.getByText("3D", { exact: true }).tap();
   await page.waitForTimeout(900);
   await expect(page.locator("canvas")).toBeVisible();
+  await page.locator(".free-toggle").click();
   await page.getByText("Chạy", { exact: true }).tap();
-  await expect(page.locator("output")).not.toHaveText("0.00 s");
+  await expect(page.locator("output")).not.toHaveText("0,00 s");
   await page.close();
 });

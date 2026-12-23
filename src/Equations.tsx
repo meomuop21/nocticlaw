@@ -9,22 +9,29 @@ export const Equations = memo(function Equations({
   a,
   b,
   g,
+  h,
+  en,
 }: {
   id: number;
   a: number;
   b: number;
   g: number;
+  h: number;
+  en: boolean;
 }) {
   const { i } = lens(a, b);
   const math = String.raw;
   const formulas = [
     [
-      math`x=v_0 t\cos\alpha=${a}t\cos ${b}^{\circ}`,
-      math`y=v_0t\sin\alpha-gt^2/2`,
-      math`y=${a}t\sin ${b}^{\circ}-${g}t^2/2`,
-      math`v_x=v_0\cos\alpha,\quad v_y=v_0\sin\alpha-gt`,
-      math`T=2v_0\sin\alpha/g`,
-      math`H=gT^2/8,\quad R=v_x T`,
+      math`x=v_0 t\cos\theta=${a}t\cos ${b}^{\circ}`,
+      math`y=y_0+v_{y0}t-gt^2/2`,
+      math`y=${h}+${a}t\sin ${b}^{\circ}-${g}t^2/2`,
+      math`v_x=v_0\cos\theta,\quad v_y=v_{y0}-gt`,
+      math`v_{y0}=v_0\sin\theta`,
+      ...(h === 0
+        ? [math`T=2v_0\sin\theta/g`, math`R=v_0^2\sin(2\theta)/g`]
+        : [math`T=\frac{v_{y0}+\sqrt{v_{y0}^2+2gy_0}}{g}`]),
+      math`H=y_0+v_{y0}^2/(2g),\quad R=v_x T`,
     ],
     [
       math`\ddot\theta=-(g/L)\sin\theta`,
@@ -49,7 +56,11 @@ export const Equations = memo(function Equations({
         <div
           className="formula"
           key={f}
-          dangerouslySetInnerHTML={{ __html: katex.renderToString(f) }}
+          dangerouslySetInnerHTML={{
+            __html: katex.renderToString(
+              en ? f : f.replace(/(\d)\.(?=\d)/g, "$1{,}"),
+            ),
+          }}
         />
       ))}
     </div>

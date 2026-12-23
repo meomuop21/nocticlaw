@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { Line } from "@react-three/drei";
+
 import type { Frame } from "./model";
 
 type P = [number, number, number];
@@ -68,28 +68,6 @@ const Court = memo(function Court() {
           c="#e1d3b1"
         />
       ))}
-      <group position={[4.13, 0, -0.95]} rotation={[0, -0.68, 0]}>
-        <Block at={[0, 1.22, -0.26]} size={[0.12, 2.44, 0.12]} c="#80acca" />
-        <Block at={[0, 0.09, -0.26]} size={[0.64, 0.18, 0.75]} c="#182b42" />
-        <Block at={[0, 2.65, -0.13]} size={[1.46, 0.96, 0.09]} c="#c1deea" />
-        <Block at={[0, 2.65, -0.07]} size={[1.31, 0.82, 0.02]} c="#325673" />
-        <Line
-          points={[
-            [-0.31, 2.43, 0],
-            [-0.31, 2.85, 0],
-            [0.31, 2.85, 0],
-            [0.31, 2.43, 0],
-            [-0.31, 2.43, 0],
-          ]}
-          color="#ffbd6b"
-          lineWidth={2}
-        />
-        <Ring at={[0, 2.44, 0.36]} r={0.34} w={0.046} c="#ff5930" />
-        <mesh position={[0, 2.15, 0.36]}>
-          <cylinderGeometry args={[0.31, 0.19, 0.56, 10, 3, true]} />
-          <meshBasicMaterial wireframe color="#dae5ef" />
-        </mesh>
-      </group>
     </group>
   );
 });
@@ -231,7 +209,7 @@ function Glass({ m }: { m: Frame }) {
         </group>
       </group>
       <Letter x={x} h={h} c="#49eece" />
-      {imageX !== null && imageH !== null && (
+      {m.showImage && imageX !== null && imageH !== null && (
         <Letter x={imageX} h={imageH} c="#ff9ac7" />
       )}
     </>
@@ -265,25 +243,34 @@ export function World({ m }: { m: Frame }) {
       {id === 0 ? (
         <>
           <Court />
+          {m.y0 > 0 && (
+            <>
+              <Block
+                at={[-3.5, m.shapes[0].p[0][1] - 0.29, 0]}
+                size={[0.8, 0.1, 0.65]}
+                c="#87aabb"
+              />
+              <Block
+                at={[-3.5, m.y0 / (4 * m.gridStep) - 2.24, 0]}
+                size={[0.12, m.y0 / (2 * m.gridStep), 0.12]}
+                c="#7590a5"
+              />
+            </>
+          )}
           <Basketball m={m} />
         </>
       ) : id === 1 ? (
         <>
           <Park />
           <group position={[0, 2, 0]} rotation={[0, 0, q]}>
-            <mesh position={[0, -length / 2, 0]}>
-              <cylinderGeometry args={[0.033, 0.033, length, 10]} />
-              <meshStandardMaterial color="#67eedd" />
-            </mesh>
-            <mesh position={[0, -length, 0]}>
-              <sphereGeometry args={[0.29, 32, 20]} />
-              <meshStandardMaterial
-                color="#ff9346"
-                metalness={0.46}
-                roughness={0.26}
-              />
-            </mesh>
-            <Ring at={[0, -length, 0]} r={0.29} w={0.02} c="#895332" />
+            {[-0.36, 0.36].map((z) => (
+              <mesh key={z} position={[0, -length / 2, z]}>
+                <cylinderGeometry args={[0.035, 0.035, length, 10]} />
+                <meshStandardMaterial color="#67eedd" />
+              </mesh>
+            ))}
+            <Block at={[0, -length, 0]} size={[0.88, 0.17, 1.15]} c="#ffab48" />
+            <Block at={[0, 0, 0]} size={[0.16, 0.16, 1.1]} c="#bcd9ef" />
             <mesh>
               <sphereGeometry args={[0.14, 20, 12]} />
               <meshStandardMaterial color="#e9edff" />

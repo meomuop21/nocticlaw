@@ -1,0 +1,597 @@
+/* V3 lesson components use container widths because the inspector can be resized. */
+.experiment .rail-goal {
+  font-size: 13px;
+  line-height: 1.48;
+  color: #aec7dc;
+  margin: 0 4px 12px;
+}
+.experiment .step-link {
+  min-height: 39px;
+  font-size: 13px;
+  gap: 7px;
+}
+.experiment button:disabled {
+  cursor: not-allowed;
+  opacity: 0.64;
+}
+.experiment .rail-card {
+  padding: 11px;
+}
+.experiment .rail-body {
+  gap: 10px;
+}
+.experiment .rail-other {
+  padding: 8px 10px;
+}
+.experiment .rail-other a {
+  min-height: 36px;
+}
+.experiment .rail-meter {
+  margin: 10px 3px;
+}
+.experiment .invitation,
+.example,
+.watch {
+  background: #11263a;
+  padding: 13px 16px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.invitation span {
+  color: #6ce7da;
+  font-size: 13px;
+  display: block;
+  margin-bottom: 3px;
+  font-weight: 600;
+}
+.example,
+.watch {
+  border-radius: 10px;
+  border-left: 3px solid #eeb269;
+  padding: 11px 13px;
+}
+.watch p {
+  color: #bfd6e9;
+  font-size: 14px;
+  margin-top: 5px;
+}
+.overview,
+.book,
+.challenge-box,
+.finish {
+  display: grid;
+  gap: 11px;
+  font-size: 15px;
+  line-height: 1.56;
+  min-width: 0;
+}
+.experiment .overview h3 {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  margin: 0;
+}
+.overview ul {
+  display: grid;
+  gap: 9px;
+}
+.overview li,
+.meta,
+.meta span,
+.book > div,
+.trials,
+.answer,
+.shot-scale {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.overview li {
+  align-items: flex-start;
+}
+.overview svg,
+.meta svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  color: #69e8d5;
+}
+.overview li svg {
+  margin-top: 4px;
+}
+.overview p,
+.muted,
+.assessment details,
+.notation {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #b9cee4;
+}
+.overview p strong {
+  display: block;
+  color: white;
+}
+.overview details {
+  padding: 8px 0;
+  border-top: 1px solid #283d54;
+}
+.overview .recap {
+  color: var(--a);
+  font-size: 15px;
+}
+.experiment .next {
+  margin: 0;
+  min-height: 44px;
+  padding: 7px 13px;
+  line-height: 1.35;
+}
+.experiment .next svg {
+  color: inherit;
+}
+.experiment .step-nav {
+  width: 100%;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--paper);
+  padding: 6px 0 1px;
+  align-self: end;
+}
+.meta {
+  flex-wrap: wrap;
+  gap: 7px 16px;
+  font-size: 13px;
+  color: #7cebdc;
+}
+.lesson-side {
+  align-content: start;
+  grid-auto-rows: max-content;
+}
+.lesson-side > * {
+  min-width: 0;
+}
+.book > div,
+.shot-scale {
+  justify-content: space-between;
+}
+.book > div {
+  border-bottom: 1px solid #283e58;
+  padding-bottom: 6px;
+}
+.book > div b {
+  font-size: 14px;
+  text-align: center;
+  color: #9aebe3;
+}
+.book button,
+.trials button,
+.answer input,
+.answer select,
+.experiment .lock-scale {
+  background: #13283e;
+  border: 1px solid #324c69;
+  border-radius: 9px;
+}
+.book button {
+  font-size: 19px;
+  padding: 0 8px;
+}
+.book p {
+  font-size: 14px;
+  color: #d7e6f6;
+}
+.experiment .choices {
+  display: grid;
+  gap: 7px;
+}
+.experiment .choices button {
+  display: flex;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 10px;
+  width: 100%;
+  line-height: 1.4;
+  padding: 9px 12px;
+}
+.choices button span {
+  border: 1px solid #58809d;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+}
+.choices button[aria-pressed="true"] span {
+  background: #67eddb;
+  color: #092b36;
+}
+.experiment .challenge-box h3 {
+  font-size: 16px;
+  line-height: 1.45;
+}
+.trials {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.experiment .trials button {
+  padding: 4px 8px;
+  font-size: 13px;
+  min-height: 40px;
+  flex: 1;
+}
+.experiment .practice .compare {
+  margin: 0;
+}
+.assessment form {
+  border-top: 1px solid #24435c;
+  padding: 12px 0;
+  display: grid;
+  gap: 8px;
+}
+.assessment input,
+.assessment select {
+  min-height: 44px;
+  min-width: 0;
+  color: #d9eeff;
+  padding: 6px;
+}
+.assessment input {
+  width: 60px;
+  flex: 1;
+}
+.assessment .test-it {
+  padding: 0 10px;
+}
+.assessment p {
+  font-size: 14px;
+  color: #ffdcaa;
+}
+.assessment p:empty {
+  display: none;
+}
+.experiment .shot-scale {
+  background: #0c1b30;
+  border-top: 1px solid #22405a;
+  color: #b9cfe6;
+  padding: 5px 11px;
+  font-size: 12px;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.parts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  text-align: center;
+  font-size: 13px;
+  background: #26405c;
+}
+.parts > div {
+  background: #0e2136;
+  padding: 6px 3px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+}
+.parts svg {
+  height: 51px;
+  width: 100%;
+}
+.parts span {
+  display: inline-block;
+  margin: 0 5px;
+}
+.notation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  text-align: left;
+  border-bottom: 1px solid #1d3852;
+  margin: 1px 3px 10px;
+  padding-bottom: 9px;
+}
+.notation b {
+  font-size: 15px;
+}
+.mathrow {
+  animation: write-in 0.3s ease-out;
+}
+@keyframes write-in {
+  from {
+    opacity: 0.3;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mathrow {
+    animation: none;
+  }
+}
+.lesson-side aside summary {
+  cursor: pointer;
+  min-height: 40px;
+}
+.lesson-side aside summary svg:last-child {
+  margin-left: auto;
+}
+.lesson-side aside .lock-scale {
+  margin: 10px 0 5px;
+  width: 100%;
+  font-size: 13px;
+}
+.viewer .present {
+  padding: 0;
+  min-width: 38px;
+}
+.viewer .present,
+.viewer .fullscreen {
+  flex-shrink: 0;
+}
+.viewer .view-tools {
+  gap: 4px;
+}
+.plot-0 .graph-picks {
+  gap: 2px;
+}
+.plot-0 .graph-picks button {
+  color: #c8ddf4;
+  min-width: 37px;
+  font-size: 15px;
+  padding: 1px 8px;
+}
+.plot .zero {
+  color: #ffdcaa;
+  font-size: 14px;
+  padding: 10px 0;
+}
+.plot .legend {
+  gap: 4px 8px;
+}
+.experiment[data-stage="0"] .lesson-grid,
+.experiment[data-stage="1"] .lesson-grid {
+  grid-template-rows: auto auto;
+}
+@media (min-width: 1024px) {
+  .theater:not(.expanded) .viewer:has(.shot-scale) {
+    --extra: 88px;
+  }
+  .theater:not(.expanded) .viewer:has(.parts) {
+    --extra: 130px;
+  }
+  .theater:not(.expanded) .viewer:has(.invitation) .stage {
+    height: clamp(310px, min(70cqw, calc(100dvh - 305px)), 740px);
+  }
+  .experiment .viewer:has(.shot-scale) .stage {
+    min-height: 224px;
+  }
+  .experiment .viewer:has(.parts) .stage {
+    min-height: 214px;
+  }
+  .experiment .lesson-side {
+    padding-bottom: 8px;
+  }
+  .experiment .lesson-side:has(.step-nav) {
+    padding-bottom: 0;
+  }
+  .experiment .step-nav {
+    padding-bottom: 9px;
+  }
+  .experiment .rail {
+    max-height: calc(100dvh - 146px);
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .expanded .rail {
+    max-height: calc(100dvh - 30px);
+  }
+  .presenting .lesson-grid {
+    grid-template-columns: minmax(0, 1fr) var(--gutter) min(
+        38%,
+        var(--inspector, 500px)
+      );
+    grid-template-areas: "scene split side" "graph split side";
+  }
+  .presenting .rail {
+    display: none;
+  }
+  .presenting
+    .lesson-side
+    :is(
+      .teacher,
+      .example,
+      .overview,
+      .book p,
+      .challenge-box h3,
+      .substitution
+    ) {
+    font-size: 18px;
+  }
+  .presenting .viewer .stage {
+    height: clamp(280px, 62dvh, 890px);
+  }
+}
+@container (max-width:525px) {
+  .viewer .present {
+    display: none;
+  }
+  .parts > div {
+    font-size: 12px;
+  }
+  .parts span {
+    margin: 0 3px;
+  }
+}
+@container (max-width:365px) {
+  .viewer .shot-scale {
+    font-size: 11px;
+    padding: 5px 6px;
+  }
+  .plot-0 .graph-picks button {
+    min-width: 35px;
+    padding: 0 4px;
+  }
+  .experiment .plot-toggle {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .book > div {
+    gap: 4px;
+  }
+  .experiment .step-nav button {
+    font-size: 13px;
+  }
+  .experiment .notation {
+    font-size: 12px;
+  }
+}
+@media (max-width: 1023px) {
+  .experiment .rail-card ol {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .experiment .rail-goal {
+    display: none;
+  }
+  .experiment .step-link {
+    min-height: 44px;
+  }
+  .experiment .viewer .present {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .experiment .rail-card ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .experiment .invitation {
+    padding: 9px 12px;
+    font-size: 14px;
+  }
+  .experiment .invitation span {
+    display: none;
+  }
+  .experiment .step-nav {
+    position: static;
+  }
+  .experiment .step-nav button {
+    min-height: 44px;
+  }
+  .experiment .overview,
+  .experiment .book {
+    gap: 8px;
+    font-size: 14px;
+  }
+  .experiment .overview h3,
+  .experiment .challenge-box h3 {
+    font-size: 15px;
+  }
+  .experiment .overview li {
+    gap: 5px;
+  }
+  .experiment .viewer:has(.invitation) .stage {
+    min-height: 180px;
+    height: clamp(185px, 52cqw, 290px);
+  }
+  .viewer:has(.parts) .stage {
+    height: clamp(225px, 60cqw, 324px);
+  }
+  .parts span {
+    display: block;
+  }
+  .viewer .scrub input {
+    height: 32px;
+  }
+  .lesson-side .example,
+  .lesson-side .watch {
+    font-size: 14px;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .expanded .viewer:has(.shot-scale) .stage {
+    min-height: 152px;
+    height: calc(100dvh - 230px);
+  }
+  .expanded .parts svg {
+    height: 38px;
+  }
+  .expanded .parts strong {
+    display: block;
+  }
+  .expanded .parts {
+    font-size: 12px;
+  }
+  .expanded .lesson-side {
+    align-content: start;
+  }
+}
+.example-time {
+  color: #81f3e7;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  font-size: 13px;
+}
+.parts strong {
+  display: block;
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .expanded .viewer:has(.parts) .stage {
+    height: calc(100dvh - 244px);
+    min-height: 150px;
+  }
+  .expanded .parts svg {
+    height: 24px;
+  }
+  .expanded .parts > div {
+    padding: 1px 0;
+  }
+  .expanded .shot-scale {
+    padding: 2px 5px;
+  }
+}
+@media (max-width: 767px) {
+  .experiment:is([data-stage="4"], [data-stage="5"]) .lesson-side {
+    gap: 5px;
+  }
+  .lesson-side .book {
+    display: contents;
+  }
+  .lesson-side:has(.book) .formula-panel {
+    grid-row: 2;
+  }
+  .lesson-side:has(.book) .book > div {
+    grid-row: 1;
+  }
+  .lesson-side:has(.book) .formula-toggle {
+    min-height: 36px;
+  }
+  .lesson-side:has(.book) .notation {
+    margin-bottom: 4px;
+    padding-bottom: 4px;
+  }
+  .lesson-side:has(.book) .living {
+    padding: 7px;
+  }
+  .lesson-side:has(.book) .substitution {
+    margin: 6px 0;
+  }
+  .lesson-side:has(.book) .notation + .mathrow {
+    margin-top: 0;
+    padding-top: 5px;
+    border-top: none;
+  }
+  .lesson-side:has(.book) .example {
+    grid-row: 3;
+  }
+  .lesson-side .book p {
+    background: #11263a;
+    padding: 10px;
+    border-radius: 9px;
+  }
+}
+@media (min-width: 1024px) {
+  .experiment .viewer .present {
+    display: inline-flex;
+  }
+}

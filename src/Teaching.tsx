@@ -1,25 +1,42 @@
 import {
   colors,
   n,
+  local,
   type Frame,
   type Translate,
   type SymbolKey as Key,
 } from "./model";
 import { Lightbulb } from "lucide-react";
-export function meaning(k: Key, l: Translate) {
+export function meaning(k: Key, l: Translate, m: Frame) {
   return {
     "v₀": l(
       "Tốc độ lúc bóng rời tay, tính bằng m/s.",
       "Release speed in metres per second.",
     ),
-    α: l(
-      "Góc giữa hướng ném và phương ngang.",
-      "Launch angle above the horizontal.",
+    "vᵧ₀": l(
+      "Vận tốc đứng lúc vừa ném, tính bằng m/s.",
+      "Initial vertical velocity in m/s.",
     ),
-    g: l(
-      "Gia tốc trọng trường hướng xuống. Trên Trái Đất, mỗi giây vận tốc đứng giảm 9,81 m/s.",
-      "Gravity points down. On Earth it reduces vertical velocity by 9.81 m/s every second.",
+    "y₀": l(
+      "Độ cao điểm ném so với mặt đất (m).",
+      "Release height above ground (m).",
     ),
+    aᵧ: l(
+      "Gia tốc đứng (m/s²), âm vì hướng xuống.",
+      "Vertical acceleration (m/s²), negative because it points down.",
+    ),
+    g:
+      m.id === 1
+        ? l(
+            "Gia tốc rơi tự do. Dây còn kéo ghế về điểm treo.",
+            "Free-fall acceleration. The rope also pulls the seat toward the pivot.",
+          )
+        : l(
+            "Độ lớn gia tốc trọng trường. Mỗi giây, vận tốc đứng giảm ",
+            "Gravity magnitude. Each second, vertical velocity decreases by ",
+          ) +
+          local(m.g) +
+          " m/s.",
     t: l("Số giây kể từ khi ném.", "Seconds since release."),
     vₓ: l(
       "Vận tốc ngang. Mỗi giây bóng đi sang phải một đoạn như nhau.",
@@ -34,29 +51,35 @@ export function meaning(k: Key, l: Translate) {
       "Horizontal distance from release, in metres.",
     ),
     y: l(
-      "Độ cao so với chỗ ném, tính bằng mét.",
-      "Height above release, in metres.",
+      "Độ cao so với mặt đất, tính bằng mét.",
+      "Height above ground, in metres.",
     ),
     R: l(
-      "Tầm xa khi bóng trở về độ cao ban đầu.",
-      "Range when the ball returns to release height.",
+      "Tầm xa khi bóng chạm đất.",
+      "Range when the ball reaches ground level.",
     ),
     H: l(
       "Độ cao lớn nhất. Tại đó vận tốc đứng bằng 0.",
       "Maximum height, where vertical velocity is zero.",
     ),
     T: l(
-      "Thời gian từ lúc rời tay đến khi trở lại độ cao ban đầu.",
+      "Thời gian từ lúc rời tay đến khi chạm đất.",
       "Flight time until the ball returns to release height.",
     ),
     L: l(
       "Chiều dài từ trục treo đến tâm quả nặng, tính bằng mét.",
       "Distance from the pivot to the centre of the bob in metres.",
     ),
-    θ: l(
-      "Góc của dây so với phương thẳng đứng. Bên phải là chiều dương.",
-      "Angle from vertical. Right is positive.",
-    ),
+    θ:
+      m.id === 0
+        ? l(
+            "Góc từ phương ngang đến hướng ném, đo bằng độ.",
+            "Angle above the horizontal in degrees.",
+          )
+        : l(
+            "Góc của dây so với phương thẳng đứng. Bên phải là chiều dương.",
+            "Angle from vertical. Right is positive.",
+          ),
     "T₀": l(
       "Thời gian đi và về một vòng, xấp xỉ cho góc nhỏ. Đơn vị giây.",
       "Time for one full swing back and forth in seconds, approximated for a small angle.",
@@ -122,11 +145,32 @@ export function meaning(k: Key, l: Translate) {
 export function guide(m: Frame, layer: number, l: Translate, changed: boolean) {
   const { id, ball, pend, angle, b, a, t, duration: T } = m;
   if (id === 0) {
-    if (changed && layer === 0)
+    if (!T)
       return l(
-        "Giữ góc và trọng lực như cũ. Ném nhanh hơn làm bóng vừa bay cao hơn vừa đi xa hơn.",
-        "With angle and gravity fixed, a faster throw goes higher and farther.",
+        "Bóng đã ở mặt đất, không có vận tốc hướng lên. Hãy nâng điểm thả hoặc tăng góc ném.",
+        "The ball starts on the ground with no upward velocity. Raise the release point or angle.",
       );
+    if (t >= T)
+      return l(
+        "Bóng chạm đất. Khoảng cách ngang lúc này là tầm xa R.",
+        "At ground contact the horizontal distance is the range R.",
+      );
+    if (b === 90)
+      return l(
+        "Ném thẳng đứng nên vₓ = 0 và bóng rơi ngay dưới điểm ném.",
+        "A vertical launch has vₓ = 0. The ball lands directly below release.",
+      );
+    if (b === 0)
+      return l(
+        "Ném ngang từ trên cao. Không có vận tốc đứng ban đầu, trọng lực làm bóng rơi ngay.",
+        "Horizontal launch from above. Without initial upward velocity, the ball starts falling immediately.",
+      );
+    if (Math.abs(t - ball.apex) < 1e-7)
+      return l(
+        "Ở đỉnh, vᵧ = 0. Bóng vẫn đi ngang vì không có lực ngang. Trọng lực vẫn kéo xuống.",
+        "At the top vᵧ = 0. With no horizontal force the ball keeps moving forward. Gravity still pulls down.",
+      );
+
     if (layer === 3)
       return l(
         "Sau khi rời tay, bóng chỉ chịu trọng lực P hướng xuống. Khối lượng đổi thì P đổi, nhưng gia tốc g vẫn như cũ.",
@@ -134,8 +178,8 @@ export function guide(m: Frame, layer: number, l: Translate, changed: boolean) {
       );
     if (layer === 2)
       return l(
-        "x tăng đều đến tầm xa R. y tăng rồi giảm về 0. Trong công thức, T − t là thời gian bay còn lại.",
-        "x grows steadily to the range R. Height y rises and returns to zero. T − t is the remaining flight time.",
+        "x tăng đều đến tầm xa R. y tăng rồi giảm về 0. Độ dốc của đồ thị y cho biết vᵧ.",
+        "x grows steadily to the range R. Height y rises and returns to zero. The slope of y gives vᵧ.",
       );
     if (t === 0 && layer === 1)
       return l(
@@ -146,16 +190,6 @@ export function guide(m: Frame, layer: number, l: Translate, changed: boolean) {
       return l(
         "Bóng vừa đi tới vừa đi lên. Nhấn Chạy và nhìn xem phần nào của chuyển động đổi hướng.",
         "The ball starts forward and upward. Press Play and watch which part changes direction.",
-      );
-    if (t >= T)
-      return l(
-        "Bóng trở về độ cao ban đầu. Vận tốc ngang vẫn như lúc ném vì không có lực ngang.",
-        "Back at launch height, horizontal velocity is unchanged because there is no sideways force.",
-      );
-    if (Math.abs(t / T - 0.5) < 0.035)
-      return l(
-        "Ở đỉnh, vận tốc đứng gần 0. Bóng vẫn đi tới và trọng lực vẫn kéo xuống.",
-        "At the top, vertical velocity is near zero. The ball still moves forward and gravity still pulls down.",
       );
     if (ball.vy > 0)
       return l(
@@ -168,6 +202,11 @@ export function guide(m: Frame, layer: number, l: Translate, changed: boolean) {
     );
   }
   if (id === 1) {
+    if (Math.abs(m.q) < 1e-8)
+      return l(
+        "Ở đáy ghế nhanh nhất. Thế năng thấp nhất, động năng lớn nhất. Lực căng kéo ghế đổi hướng.",
+        "At the bottom speed peaks. Potential energy is lowest and kinetic energy highest. Tension bends the path.",
+      );
     if (changed && layer === 0)
       return l(
         "Cùng góc thả, dây dài hơn tạo cung đường dài hơn. L càng lớn, góc thay đổi càng chậm, mỗi vòng mất nhiều thời gian hơn.",
@@ -185,8 +224,8 @@ export function guide(m: Frame, layer: number, l: Translate, changed: boolean) {
       );
     if (Math.abs(pend.v) < 1e-8)
       return l(
-        "Ở điểm cao nhất, vật dừng trong chốc lát để đổi chiều. Động năng bằng 0, thế năng lớn nhất.",
-        "At the highest point the bob stops briefly to reverse. Kinetic energy is zero and potential energy is greatest.",
+        "Ở điểm cao nhất, động năng đã đổi hết thành thế năng. Tốc độ bằng 0 rồi ghế đổi chiều.",
+        "At the highest point all kinetic energy has become potential energy. Speed is zero before the seat reverses.",
       );
     if (Math.abs(angle) < b * 0.08)
       return l(
@@ -208,15 +247,15 @@ export function guide(m: Frame, layer: number, l: Translate, changed: boolean) {
       "Vật ở tiêu điểm. Các tia ló song song nên không có ảnh ở khoảng cách hữu hạn.",
       "At the focus, outgoing rays run parallel. No image forms at a finite distance.",
     );
-  if (layer === 0 && t > 0 && t < 1.5)
+  if (m.construct && t < 1.5)
     return l(
-      "Từ đỉnh chữ F, tia vàng đi song song trục chính. Tia xanh hướng qua tâm kính.",
-      "From the top of F the gold ray runs parallel to the axis. The blue ray aims through the centre.",
+      "Tia vàng xuất phát từ đỉnh chữ, đi song song trục chính rồi bị bẻ về tiêu điểm F′.",
+      "The gold ray leaves the letter tip parallel to the axis, then bends through the far focus F′.",
     );
-  if (layer === 0 && t >= 1.5 && t < 2.5)
+  if (m.construct && t < 3)
     return l(
-      "Tia vàng bị bẻ về tiêu điểm F′. Tia xanh qua quang tâm đi thẳng.",
-      "The gold ray bends toward the far focus F′. The blue ray through the centre continues straight.",
+      "Tia xanh đi thẳng qua tâm kính. Quan sát xem nó có gặp tia vàng sau kính không.",
+      "The blue ray goes straight through the centre. Does it meet the gold ray on the other side?",
     );
   if (b < a)
     return l(
@@ -254,14 +293,20 @@ export function Formula({
   l,
   focus,
   select,
-  trial,
+  rule,
+  single = false,
+  tension = false,
+  product = false,
 }: {
   m: Frame;
   layer: number;
   l: Translate;
   focus: Key | null;
   select: (k: Key | null) => void;
-  trial: boolean;
+  rule?: number;
+  single?: boolean;
+  tension?: boolean;
+  product?: boolean;
 }) {
   const { id, a, b, g, t, ball: s, pend: p, opt: o } = m;
   // Each coloured value is paired with the same symbol as the drawing.
@@ -271,7 +316,7 @@ export function Formula({
     key,
     n(x) + suffix,
   ];
-  const angle: Part = ["α", b + "°"],
+  const angle: Part = ["θ", b + "°"],
     speed: Part = ["v₀", String(a)],
     gravity: Part = ["g", String(g)];
   const atFocus = o.i === null;
@@ -291,15 +336,45 @@ export function Formula({
           value("d′", o.i!, " cm"),
         ],
   ];
-  const horizontal: Row = [
-    ["vₓ", "=", "v₀", "cos", "α"],
-    [speed, " × cos ", angle, " ≈ ", value("vₓ", s.vx, " m/s")],
-  ];
-  const rows: Row[][][] = [
+  const u = value("vᵧ₀", s.u),
+    h = value("y₀", m.y0),
+    time = value("t", t);
+  const projectile: Row[] = [
     [
+      ["vₓ", "=", "v₀", "cos", "θ"],
+      [speed, " × cos ", angle, " ≈ ", value("vₓ", s.vx, " m/s")],
+    ],
+    [
+      ["vᵧ₀", "=", "v₀", "sin", "θ"],
+      [speed, " × sin ", angle, " ≈ ", value("vᵧ₀", s.u, " m/s")],
+    ],
+    [
+      ["vᵧ", "=", "vᵧ₀", "−", "g", "t"],
+      [u, " − ", gravity, " × ", time, " ≈ ", value("vᵧ", s.vy, " m/s")],
+    ],
+    [
+      ["x", "=", "vₓ", "t"],
+      [value("vₓ", s.vx), " × ", time, " ≈ ", value("x", s.x, " m")],
+    ],
+    [
+      ["y", "=", "y₀", "+", "vᵧ₀", "t", "− ½", "g", "t", "²"],
       [
-        [
-          ["T", "=", "2", "v₀", "sin", "α", "/", "g"],
+        h,
+        " + ",
+        u,
+        " × ",
+        time,
+        " − ½ × ",
+        gravity,
+        " × ",
+        time,
+        "² ≈ ",
+        value("y", s.y, " m"),
+      ],
+    ],
+    m.y0 === 0
+      ? [
+          ["T", "= 2", "v₀", "sin", "θ", "/", "g"],
           [
             "2 × ",
             speed,
@@ -310,55 +385,55 @@ export function Formula({
             " ≈ ",
             value("T", s.T, " s"),
           ],
+        ]
+      : [
+          ["T", "= (", "vᵧ₀", "+ √(", "vᵧ₀", "² + 2", "g", "y₀", ")) /", "g"],
+          [
+            "(",
+            u,
+            " + √(",
+            u,
+            "² + 2 × ",
+            gravity,
+            " × ",
+            h,
+            ")) / ",
+            gravity,
+            " ≈ ",
+            value("T", s.T, " s"),
+          ],
         ],
-        [
-          ["H", "=", "g", "T", "² / 8"],
-          [gravity, " × ", value("T", s.T), "² / 8 ≈ ", value("H", s.H, " m")],
-        ],
-      ],
-      [
-        horizontal,
-        [
-          ["vᵧ", "=", "v₀", "sin", "α", "−", "g", "t"],
+    m.y0 === 0
+      ? [
+          ["H", "=", "v₀", "² sin²", "θ", "/ (2", "g", ")"],
           [
             speed,
-            " × sin ",
+            "² × sin² ",
             angle,
-            " − ",
+            " / (2 × ",
             gravity,
-            " × ",
-            value("t", t),
-            " ≈ ",
-            value("vᵧ", s.vy, " m/s"),
+            ") ≈ ",
+            value("H", s.H, " m"),
           ],
+        ]
+      : [
+          ["H", "=", "y₀", "+", "vᵧ₀", "² / (2", "g", ")"],
+          [h, " + ", u, "² / (2 × ", gravity, ") ≈ ", value("H", s.H, " m")],
         ],
-      ],
-      [
-        [
-          ["x", "=", "vₓ", "×", "t"],
+    m.y0 === 0 && rule === 7 && !product
+      ? [
+          ["R", "=", "v₀", "² sin(2", "θ", ") /", "g"],
           [
-            value("vₓ", s.vx),
-            " × ",
-            value("t", t),
-            " ≈ ",
-            value("x", s.x, " m"),
-          ],
-        ],
-        [
-          ["y", "=", "g", "t", "(", "T", "−", "t", ") / 2"],
-          [
+            speed,
+            "² × sin(2 × ",
+            angle,
+            ") / ",
             gravity,
-            " × ",
-            value("t", t),
-            " × (",
-            value("T", s.T),
-            " − ",
-            value("t", t),
-            ") / 2 ≈ ",
-            value("y", s.y, " m"),
+            " ≈ ",
+            value("R", s.R, " m"),
           ],
-        ],
-        [
+        ]
+      : [
           ["R", "=", "vₓ", "×", "T"],
           [
             value("vₓ", s.vx),
@@ -368,24 +443,32 @@ export function Formula({
             value("R", s.R, " m"),
           ],
         ],
-      ],
+    [
+      ["aᵧ", "= −", "g"],
+      ["−", gravity, " = ", value("aᵧ", -g, " m/s²")],
+    ],
+    [
+      ["P", "=", "m", "×", "g"],
       [
-        [
-          ["P", "=", "m", "×", "g"],
-          [
-            ["m", "0.6 kg"],
-            " × ",
-            gravity,
-            " m/s² ≈ ",
-            value("P", 0.6 * g, " N"),
-          ],
-        ],
+        ["m", l("0,6 kg", "0.6 kg")],
+        " × ",
+        gravity,
+        " ≈ ",
+        value("P", 0.6 * g, " N"),
       ],
+    ],
+  ];
+  const rows: Row[][][] = [
+    [
+      [projectile[5], projectile[6], projectile[7]],
+      [projectile[0], projectile[1], projectile[2]],
+      [projectile[3], projectile[4], projectile[7]],
+      [projectile[8], projectile[9]],
     ],
     [
       [
         [
-          ["T₀", "=", "2π √(", "L", "/", "g", ")"],
+          ["T₀", "≈", "2π √(", "L", "/", "g", ")"],
           [
             "2π √(",
             value("L", a),
@@ -403,7 +486,7 @@ export function Formula({
             "−",
             value("P", g),
             " × sin(",
-            ["θ", m.angle.toFixed(1) + "°"],
+            ["θ", local(m.angle.toFixed(1)) + "°"],
             ") ≈ ",
             value("Fₜ", p.tangent, " N"),
           ],
@@ -413,8 +496,10 @@ export function Formula({
           [
             value("P", g),
             " × cos(",
-            ["θ", m.angle.toFixed(1) + "°"],
+            ["θ", local(m.angle.toFixed(1)) + "°"],
             ") + ",
+            ["m", "1"],
+            " × ",
             value("v", Math.abs(p.v)),
             "² / ",
             value("L", a),
@@ -438,6 +523,8 @@ export function Formula({
           ["K", "=", "½", "m", "v", "²"],
           [
             "0.5 × ",
+            ["m", "1"],
+            " × ",
             ["m", "1"],
             " × ",
             value("v", Math.abs(p.v)),
@@ -478,19 +565,12 @@ export function Formula({
           ],
     ],
   ];
-  const range: Row = [
-    ["R", "=", "v₀", "² sin(2", "α", ") /", "g"],
-    [
-      speed,
-      "² × sin(2 × ",
-      angle,
-      ") / ",
-      gravity,
-      " ≈ ",
-      value("R", s.R, " m"),
-    ],
-  ];
-  const current = trial && id === 0 ? [range] : rows[id][layer];
+  const current =
+    rule !== undefined
+      ? [projectile[rule]]
+      : single && id === 1 && layer === 1
+        ? [rows[id][layer][tension ? 1 : 0]]
+        : rows[id][layer];
   const changing: Key[] =
     id === 0
       ? ["t", "vᵧ", "x", "y"]
@@ -498,10 +578,26 @@ export function Formula({
         ? ["θ", "Fₜ", "S", "v", "K", "U", "a"]
         : [];
   const dynamic = (key: Key) => t > 0 && changing.includes(key);
+  const keys = [
+    ...new Set(
+      current.flatMap(
+        ([items]) => items.filter((i) => Object.hasOwn(colors, i)) as Key[],
+      ),
+    ),
+  ];
   return (
     <div className="living">
+      {single && (
+        <div className="notation">
+          {keys.map((k) => (
+            <span key={k}>
+              <b style={{ color: colors[k] }}>{k}</b> {shortName(k, m, l)}
+            </span>
+          ))}
+        </div>
+      )}
       {current.map(([items, parts], j) => (
-        <div key={j}>
+        <div key={items.join("") + j} className="mathrow">
           <div className="mathline">
             {items.map((item, i) =>
               Object.hasOwn(colors, item) ? (
@@ -535,7 +631,7 @@ export function Formula({
                   }
                   style={{ color: colors[v[0]] }}
                 >
-                  {v[1]}
+                  {local(v[1])}
                 </span>
               ),
             )}
@@ -544,7 +640,7 @@ export function Formula({
       ))}
       <div className="meaning">
         {focus
-          ? meaning(focus, l)
+          ? meaning(focus, l, m)
           : l(
               "Chạm vào ký hiệu màu để xem ý nghĩa.",
               "Tap a coloured symbol to see what it means.",
@@ -552,4 +648,40 @@ export function Formula({
       </div>
     </div>
   );
+}
+
+function shortName(k: Key, m: Frame, l: Translate) {
+  const names: Partial<Record<Key, string>> = {
+    vₓ: l("vận tốc ngang (m/s)", "horizontal velocity (m/s)"),
+    vᵧ: l("vận tốc đứng (m/s)", "vertical velocity (m/s)"),
+    "vᵧ₀": l("vận tốc đứng ban đầu (m/s)", "initial vertical velocity (m/s)"),
+    "v₀": l("tốc độ đầu (m/s)", "launch speed (m/s)"),
+    θ:
+      m.id === 0
+        ? l("góc ném (°)", "launch angle (°)")
+        : l("góc lệch (°)", "angle (°)"),
+    x: l("độ dời ngang (m)", "horizontal displacement (m)"),
+    y: l("độ cao (m)", "height (m)"),
+    "y₀": l("độ cao đầu (m)", "release height (m)"),
+    g: l("độ lớn gia tốc rơi (m/s²)", "gravity magnitude (m/s²)"),
+    t: l("thời gian đã bay (s)", "elapsed time (s)"),
+    T: l("thời gian bay (s)", "flight time (s)"),
+    H: l("độ cao lớn nhất (m)", "maximum height (m)"),
+    R: l("tầm xa (m)", "range (m)"),
+    "T₀": l("chu kỳ góc nhỏ (s)", "small-angle period (s)"),
+    L: l("chiều dài dây (m)", "length (m)"),
+    S: l("lực căng (N)", "tension (N)"),
+    P: l("trọng lực (N)", "weight (N)"),
+    Fₜ: l("lực kéo về (N)", "restoring force (N)"),
+    v: l("tốc độ (m/s)", "speed (m/s)"),
+    K: l("động năng (J)", "kinetic energy (J)"),
+    U: l("thế năng (J)", "potential energy (J)"),
+    E: l("cơ năng (J)", "total energy (J)"),
+    m: l("khối lượng (kg)", "mass (kg)"),
+    f: l("tiêu cự (cm)", "focal length (cm)"),
+    d: l("khoảng vật (cm)", "object distance (cm)"),
+    "d′": l("khoảng ảnh (cm)", "image distance (cm)"),
+    M: l("độ phóng đại", "magnification"),
+  };
+  return names[k] ?? meaning(k, l, m);
 }

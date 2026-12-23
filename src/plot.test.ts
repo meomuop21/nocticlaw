@@ -25,3 +25,10 @@ test("lens graphs keep a gap at the focal point and plot the signed image", () =
   expect(data.find((p) => p.at === 6)).toMatchObject({ M: 2.5, "d′": -15 });
   expect(data.find((p) => p.at === 15)).toMatchObject({ M: -2, "d′": 30 });
 });
+test("all five curves track elevated horizontal launch including touchdown", () => {
+  const p = plotSamples(0, 8, 0, 10, 5);
+  expect(p.extent).toBe(1);
+  expect(p.data[64]).toMatchObject({ x: 4, y: 3.75, vₓ: 8, vᵧ: -5, aᵧ: -10 });
+  expect(p.data.at(-1)).toMatchObject({ x: 8, y: 0 });
+  expect(plotSamples(0, 10, 0, 10, 0).extent).toBe(0);
+});

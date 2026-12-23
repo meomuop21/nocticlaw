@@ -1,4 +1,42 @@
-# Noctic Lab · Kiểm định bài học tương tác
+# NocticLaw V3 · Kiểm định bài học chín bước
+
+## Phạm vi và kết quả trước khi phát hành
+
+Thử trên bản production, Node 24.22.3, Chromium 156 trên Linux, WebGL qua SwiftShader. Playwright mô phỏng kích thước, thao tác chạm và chuỗi nhận diện Android ở 360 × 800. Chưa thử trên điện thoại thật, chưa kiểm định chính thức chương trình lớp 10 hoặc đo kết quả học tập với học sinh.
+
+| Phép kiểm tra | Kết quả đã chạy |
+|---|---|
+| `npm run lint`, TypeScript và `npm run build` | Đạt. Vite cảnh báo gói 3D lớn hơn 500 kB. Gói này tải theo yêu cầu, khoảng 245 kB gzip. |
+| `npm test` | 38/38 đạt, gồm 26 ca vật lý, 4 ca đồ thị và 8 ca về bài học, lời dẫn, phép đo và chấm điểm. |
+| `npm run e2e -- --workers=2` | 39/39 đạt trong 2,2 phút. Gồm hành trình cả ba bài tiếng Việt khi chặn WebGL ở 360 × 800 và tiếng Anh khi bật 3D ở 390 × 844. |
+| `node e2e/annotations.mjs` | 288 trạng thái 3D ở 360 × 780. Ném xiên 168, con lắc 84, kính lúp 36. Không thấy giao nhau giữa các khung nhãn được đo hoặc nhãn vượt khung. |
+| Rà soát bổ sung bằng Playwright | Đo 424 trạng thái tiếng Việt của cả ba bài trên tám khổ màn hình. Không ghi nhận tràn ngang ở các phần đã đo hoặc thước tỉ lệ che vùng mô phỏng. |
+| `npm run build:github` và `npm run check:github` với bản dựng thử | Đã mở đường dẫn con /nocticlaw/, đổi ngôn ngữ, tải lại ba phòng, bật 3D, thử mốc, ký hiệu, đồ thị, chế độ tự do và bố cục ba cột. |
+
+### Kiểm tra khoa học và sư phạm
+
+- Ném xiên thử 0°, 1°, 30°, 45°, 89° và 90° với bốn giá trị g và ba độ cao ban đầu. Khi ném ngang từ 5 m, tốc độ 10 m/s và g = 10 m/s², thời gian bay là 1 s, tầm xa 10 m. Khi ném ngang từ mặt đất, T = 0 và không phát chuyển động giả. Ví dụ mẫu 20 m/s, góc 30°, g = 10 m/s² cho T = 2 s, H = 5 m và R ≈ 34,64 m.
+- Đối chiếu lực căng, trọng lực, lực kéo về, hướng vận tốc, chu kỳ phi tuyến và bảo toàn năng lượng con lắc. Kiểm tra dấu và hình học tia qua thấu kính, gồm trường hợp vật ở tiêu điểm. Bài đọc đồ thị kiểm tra điểm đánh dấu theo thanh thời gian, hai chuyển động thành phần và diện tích biểu diễn độ hụt do trọng lực.
+- Thử khóa bước khi chưa dự đoán, tự dừng ở đỉnh, tiến từng khung, tua, phát lại, ¼×, quay về mốc, công thức và phép thay số. Kiểm tra tám thử thách, nhập sai đơn vị, sai số, dấu phẩy và chấm thập phân, gợi ý, thử lại, kết quả lần đầu và kết quả hiện tại. Điểm không phụ thuộc số bước đã xem.
+- Kiểm tra bàn phím, liên kết, camera chuột và cảm ứng, đổi 2D/3D, mất ngữ cảnh WebGL, giảm chuyển động, xoay màn hình, trình chiếu và toàn màn hình. Các lượt quét axe đã cấu hình không báo vi phạm. Chưa thực hiện chứng nhận WCAG hay đánh giá với người dùng trình đọc màn hình.
+
+### So sánh với phiên bản trước
+
+Đối chiếu ảnh từ bản tĩnh d09580d với ảnh V3 ở 360 × 800, 390 × 844, 768 × 1024, 1024 × 768, 1366 × 768, 1920 × 1080, 800 × 360 và 844 × 390. Ở bản cũ, ngay màn đầu đã có đường bay, đỉnh, rổ và 5 bước. V3 mở bằng mục tiêu và tình huống, giữ kín đường bay trước dự đoán. Ở bước 4, hai hình riêng chạy cùng bóng và đồ thị. Bước 5 nối ký hiệu có thể chạm với phép thay số. Đã sửa thước tỉ lệ đè lên thanh đầu trang, đưa công thức lên sát hình trên điện thoại và kiểm tra lại ảnh. Đã cập nhật kiểm thử tiêu đề trang chủ và chờ liên kết bỏ qua điều hướng xuất hiện trước thao tác Tab.
+
+### Đo thử hiệu năng
+
+`npm run profile` trên Chromium giả lập 2 GB RAM, 360 × 780, CPU chậm 4 lần. Với con lắc trong khoảng 3 giây, SVG ghi nhận 56 lần cập nhật đồng hồ, luồng chính bận 33%, không tải gói Scene. Khi chọn WebGL, ghi nhận 54 lần cập nhật và 62% thời gian bận. Đây là số lần cập nhật chữ trên giao diện, không phải số khung hình trên phần cứng thật.
+
+### Xác minh phát hành
+
+Kiểm tra nội bộ và kiểm tra website công khai là hai lượt riêng. [Lịch sử xuất bản Pages](https://github.com/meomuop21/nocticlaw/actions/workflows/pages/pages-build-deployment) và [kiểm tra HTTPS bằng Chrome](https://github.com/meomuop21/nocticlaw/actions/workflows/check-pages.yml) ghi trạng thái từng lần chạy. Lượt xác minh thủ công của V3 yêu cầu mã ở chân trang khớp bảy ký tự đầu của commit kích hoạt và không có service worker nào đăng ký trong hồ sơ trình duyệt mới. Máy Cloud không truy cập trực tiếp github.io qua proxy do lỗi CONNECT 403.
+
+---
+
+# Lưu trữ kết quả của các phiên bản trước
+
+
 
 ## Không gian học trên điện thoại, máy tính bảng và máy tính
 

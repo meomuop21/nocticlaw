@@ -2,11 +2,12 @@ import { useState, useLayoutEffect, useRef, type ReactNode } from "react";
 import {
   colors as c,
   n,
+  local,
   type Frame,
   type SymbolKey as Key,
   type Translate,
 } from "./model";
-import { rad, type Point } from "./physics";
+import { rad, shot, type Point } from "./physics";
 import { Flat } from "./Flat";
 type Label = { p: Point; text: string; key: Key; dx: number; dy: number };
 type Box = { x: number; y: number; w: number; h: number };
@@ -62,8 +63,16 @@ function place(
 }
 
 function cue(m: Frame, layer: number, l: Translate): string {
-  const { id, b, a, pend, ball, t, angle, fraction } = m;
+  const { id, b, a, pend, ball, t, angle } = m;
+  if (!m.reveal)
+    return [
+      l("Điểm ném · nhìn hướng mũi tên", "Release · watch the arrow"),
+      l("Xích đu trước khi thả", "Swing before release"),
+      l("Vật và kính lúp", "Object and lens"),
+    ][id];
   if (id === 0) {
+    if (!m.duration) return l("Chạm đất ngay", "Already on the ground");
+    if (b === 90) return l("Ném thẳng đứng · x = 0", "Vertical launch · x = 0");
     if (layer === 3)
       return l("Chỉ trọng lực kéo xuống", "Only weight pulls down");
     if (layer === 2)
@@ -72,8 +81,8 @@ function cue(m: Frame, layer: number, l: Translate): string {
       return layer === 1
         ? l("vₓ không đổi · vᵧ giảm", "Constant vₓ · falling vᵧ")
         : l("Góc ném so với mặt sân", "Angle above the court");
-    if (t >= ball.T) return l("Về độ cao ban đầu", "Back to launch height");
-    if (Math.abs(fraction - 0.5) < 1e-8)
+    if (t >= ball.T) return l("Chạm đất", "Ground contact");
+    if (Math.abs(t - ball.apex) < 1e-8)
       return l("Tại đỉnh · vᵧ = 0", "At the top · vᵧ = 0");
     return ball.vy > 0
       ? l("Đang lên · chậm dần", "Rising · slowing down")
@@ -90,6 +99,10 @@ function cue(m: Frame, layer: number, l: Translate): string {
       ? l("Đi xuống · U → K", "Descending · U → K")
       : l("Đi lên · K → U", "Climbing · K → U");
   }
+  if (m.construct && t < 3)
+    return t < 1.5
+      ? l("1 · Tia song song qua F′", "1 · Parallel ray via F′")
+      : l("2 · Tia qua tâm đi thẳng", "2 · Straight central ray");
   if (b === a) return l("Tia ló song song", "Parallel outgoing rays");
   if (layer === 2)
     return Math.abs(m.opt.m!) > 1
@@ -114,6 +127,8 @@ export function Annotations({
   matrix,
   l,
   intro,
+  split = false,
+  comparison,
 }: {
   m: Frame;
   layer: number;
@@ -122,6 +137,8 @@ export function Annotations({
   matrix: number[] | null;
   l: Translate;
   intro: boolean;
+  split?: boolean;
+  comparison?: number[] | null;
 }) {
   const ref = useRef<SVGSVGElement>(null);
   const [[W, H], resize] = useState([340, 240]);
@@ -246,109 +263,264 @@ export function Annotations({
   if (focus === "m") tag("m", o, id === 0 ? "m 0.6 kg" : "m 1 kg", -1, -0.35);
   if (focus === "E") tag("E", o, "E " + n(pend.K + pend.U) + " J", 0, -1.9);
   if (id === 0) {
+    // Use one velocity scale through the whole flight, including a drop from height.
+    const speedScale = Math.sqrt(a * a + 2 * g * m.y0);
     const path = shapes[0].p,
       start = path[0],
       end = path[80],
-      apex = path[40];
-    stroke(path, c.H, 1.8, "5 6", "H", 0.8);
-    stroke(
-      [...path.slice(0, Math.floor(m.fraction * 80) + 1), o],
-      c.H,
-      2.4,
-      "",
-      "t",
-    );
-    if (layer === 0 || focus === "α") {
-      if (layer === 0) {
-        dot(apex, c.H, 4);
-        tag(
-          "H",
-          apex,
-          (intro ? l("Đỉnh", "Top") : "H") + " · " + n(ball.H) + " m",
+      apex: Point = [
+        -3.5 + (ball.vx * ball.apex) / (2 * m.gridStep),
+        -2 + ball.H / (2 * m.gridStep),
+      ],
+      origin: Point = [-3.5, -2];
+    if (m.reveal) {
+      // Same coordinate conversion as the 3D object. One unit on either axis is 2 grid steps.
+      for (const [p, label, color] of [
+        [[4.65, -2], "x (m)", c.x],
+        [[-3.5, 2.03], "y (m)", c.y],
+      ] as [Point, string, string][]) {
+        stroke([origin, p], color, 1.2, "", undefined, 0.85);
+        const [ax, ay] = screen(p),
+          [ox, oy] = screen(origin);
+        const phi = Math.atan2(ay - oy, ax - ox);
+        marks.push(
+          <path
+            key={marks.length}
+            d={`M${ax} ${ay}l${-8 * Math.cos(phi - 0.45)} ${-8 * Math.sin(phi - 0.45)}L${ax - 8 * Math.cos(phi + 0.45)} ${ay - 8 * Math.sin(phi + 0.45)}Z`}
+            fill={color}
+          />,
         );
+        const pos = { x: ax - 18, y: ay + 6, w: 38, h: 15 };
+        if (
+          pos.x > 0 &&
+          pos.x + 38 < W &&
+          pos.y + 15 < H &&
+          !reserved.some((o) => intersects(pos, o))
+        ) {
+          reserved.push(pos);
+          marks.push(
+            <text
+              key={marks.length}
+              x={ax}
+              y={ay + 18}
+              textAnchor="middle"
+              fontSize={12}
+              fill={color}
+              stroke="#061023"
+              strokeWidth="3"
+              paintOrder="stroke"
+            >
+              {label}
+            </text>,
+          );
+        }
       }
-      stroke([start, [start[0] + 1.5, start[1]]], "#aecbe1", 1, "3 3");
-      stroke(
-        [
-          start,
+      for (let j = 1; j <= 7; j++) {
+        stroke(
           [
-            start[0] + 1.7 * Math.cos(b * rad),
-            start[1] + 1.7 * Math.sin(b * rad),
+            [j - 3.5, -2.06],
+            [j - 3.5, -1.94],
           ],
-        ],
-        c["α"],
-        1.7,
-        "",
-        "α",
-      );
-      arc("α", start, 0.92, 0, b * rad, "α " + b + "°");
-      if (layer === 0) {
-        tag(
-          m.t === 0 ? "v₀" : "v",
-          o,
-          (m.t === 0 ? "v₀ " : "v ") + n(Math.hypot(ball.vx, ball.vy)) + " m/s",
-          x > 1 ? -1 : 1,
-          -1,
+          c.x,
+          1.6,
         );
-        if (!intro || focus === "T")
-          measure(
-            "T",
-            [start[0], -2.42],
-            [end[0], -2.42],
-            "T " + n(ball.T) + " s",
-            0,
-            0.67,
+        if (j <= 3)
+          stroke(
+            [
+              [-3.56, j - 2],
+              [-3.44, j - 2],
+            ],
+            c.y,
+            1.6,
           );
       }
-    }
-    if (layer === 1 || focus === "vₓ") {
-      arrow(
-        "vₓ",
-        (ball.vx / a) * 1.38,
-        0,
-        "vₓ " + n(ball.vx) + " m/s",
-        x > 1 ? -1 : 1,
-        ball.vy > 0 ? 1 : -1,
+      if (comparison && m.fixedScale) {
+        const [v, z, g0, h0] = comparison,
+          total = shot(v, z, g0, 0, h0).T;
+        stroke(
+          path.map((_, j) => {
+            const pt = shot(v, z, g0, (total * j) / 80, h0);
+            return [-3.5 + pt.x / m.fixedScale, -2 + pt.y / m.fixedScale];
+          }),
+          "#d2e5f8",
+          2,
+          "3 6",
+          undefined,
+          0.54,
+        );
+      }
+      if (split) {
+        stroke([[x, -2], o, [-3.5, y]], "#b9dfef", 1.3, "4 4");
+        for (let j = 0; j < 81; j += 10) {
+          dot(path[j], c.R, 2.5);
+          dot([path[j][0], -2], c.x, 2.2);
+          dot([-3.5, path[j][1]], c.y, 2.2);
+        }
+        dot([x, -2], c.x, 6);
+        dot([-3.5, y], c.y, 6);
+        tag("x", [x, -2], "x " + n(ball.x) + " m", x > 2 ? -1 : 1, 0.86);
+        tag("y", [-3.5, y], "y " + n(ball.y) + " m", 1, -0.7);
+      }
+
+      stroke(path, c.R, 1.8, "5 6", "H", 0.8);
+      stroke(
+        [...path.slice(0, Math.floor(m.fraction * 80) + 1), o],
+        c.R,
+        2.4,
+        "",
+        "t",
       );
-      if (layer === 1)
+    }
+    if (!m.reveal) {
+      tag("v₀", start, l("Bóng", "Ball"), -1, -1);
+      const tip: Point = [
+        start[0] + 2 * Math.cos(b * rad),
+        start[1] + 2 * Math.sin(b * rad),
+      ];
+      stroke([start, tip], c.v, 3);
+      for (const dir of [-1, 1])
+        stroke(
+          [
+            tip,
+            [
+              tip[0] - 0.32 * Math.cos(b * rad + 0.55 * dir),
+              tip[1] - 0.32 * Math.sin(b * rad + 0.55 * dir),
+            ],
+          ],
+          c.v,
+          3,
+        );
+      tag("θ", tip, l("Hướng ném", "Launch direction"), 1, -0.5);
+    } else {
+      if (layer === 0 || focus === "θ" || focus === "H") {
+        if (layer === 0 || focus === "H") {
+          dot(apex, c.H, 4);
+          tag(
+            "H",
+            apex,
+            (intro ? l("Đỉnh", "Top") : "H") + " · " + n(ball.H) + " m",
+          );
+        }
+        stroke([start, [start[0] + 1.5, start[1]]], "#aecbe1", 1, "3 3");
+        stroke(
+          [
+            start,
+            [
+              start[0] + 1.7 * Math.cos(b * rad),
+              start[1] + 1.7 * Math.sin(b * rad),
+            ],
+          ],
+          c["θ"],
+          1.7,
+          "",
+          "θ",
+        );
+        arc("θ", start, 0.92, 0, b * rad, "θ " + b + "°");
+        if (layer === 0) {
+          tag(
+            m.t === 0 ? "v₀" : "v",
+            o,
+            (m.t === 0 ? "v₀ " : "v ") +
+              n(Math.hypot(ball.vx, ball.vy)) +
+              " m/s",
+            x > 1 ? -1 : 1,
+            -1,
+          );
+          if (!intro || focus === "T")
+            measure(
+              "T",
+              [start[0], -2.42],
+              [end[0], -2.42],
+              "T " + n(ball.T) + " s",
+              0,
+              0.67,
+            );
+        }
+      }
+      if (layer === 1 && ball.vy !== 0 && ball.vx !== 0) {
+        const dx = (ball.vx / speedScale) * 1.38,
+          dy = (ball.vy / speedScale) * 1.38;
+        stroke(
+          [
+            [x + dx, y],
+            [x + dx, y + dy],
+            [x, y + dy],
+          ],
+          "#c3dbea",
+          1.4,
+          "3 3",
+        );
+        stroke([o, [x + dx, y + dy]], c.v, 2.5, "", m.t === 0 ? "v₀" : "v");
+      }
+      if (layer === 1 || focus === "vₓ") {
+        arrow(
+          "vₓ",
+          (ball.vx / speedScale) * 1.38,
+          0,
+          "vₓ " + n(ball.vx) + " m/s",
+          x > 1 ? -1 : 1,
+          ball.vy > 0 ? 1 : -1,
+        );
+        if (layer === 1)
+          arrow(
+            "vᵧ",
+            0,
+            (ball.vy / speedScale) * 1.38,
+            "vᵧ " + n(ball.vy) + " m/s",
+            x > 1 ? -1 : 1,
+            0,
+          );
+      }
+      if (focus === "vᵧ₀")
+        tag("vᵧ₀", start, "vᵧ₀ " + n(ball.u) + " m/s", 1, -2);
+      if (focus === "y₀" || (m.y0 > 0 && layer === 0))
+        measure("y₀", origin, start, "y₀ " + n(m.y0) + " m", 1, -0.3);
+      if (layer === 2 || focus === "R" || focus === "x" || focus === "y") {
+        stroke([origin, end], "#a1d5f4", 1, "4 4", "R");
+        measure("x", origin, [x, -2], "x " + n(ball.x) + " m", 0, 0.82);
+        measure("y", [x, -2], o, "y " + n(ball.y) + " m", x > 1 ? -1 : 1, 0);
+        tag("R", end, "R " + n(ball.R) + " m", -1, -1);
+        stroke([apex, [apex[0], -2]], c.H, 1, "4 4", "H");
+        tag("H", apex, "H " + n(ball.H) + " m");
+      }
+      if (layer === 3 || focus === "g" || focus === "aᵧ") {
+        arrow(
+          focus === "aᵧ" ? "aᵧ" : "g",
+          0,
+          -1.1,
+          (focus === "aᵧ" ? "aᵧ −" : "g ") + g + " m/s²",
+          x > 1 ? -1 : 1,
+          0,
+        );
+        if (layer === 3) tag("P", o, "P " + n(0.6 * g) + " N", 0, -1);
+      }
+      if (focus === "T" && layer !== 0)
+        measure(
+          "T",
+          [start[0], -2.42],
+          [end[0], -2.42],
+          "T " + n(ball.T) + " s",
+          0,
+          0.67,
+        );
+      if (focus === "vᵧ" && layer !== 1)
         arrow(
           "vᵧ",
           0,
-          (ball.vy / a) * 1.38,
+          (ball.vy / speedScale) * 1.38,
           "vᵧ " + n(ball.vy) + " m/s",
-          x > 1 ? -1 : 1,
+          1,
           0,
         );
+      if (focus === "t") tag("t", o, "t " + n(m.t) + " s", -1, -1);
+      if (focus === "v₀" && (m.t > 0 || layer !== 0))
+        tag("v₀", start, "v₀ " + a + " m/s", 0, 1);
     }
-    if (layer === 2) {
-      stroke([start, end], "#a1d5f4", 1, "4 4", "R");
-      measure("x", start, [x, -2], "x " + n(ball.x) + " m", 0, 0.82);
-      measure("y", [x, -2], o, "y " + n(ball.y) + " m", x > 1 ? -1 : 1, 0);
-      tag("R", end, "R " + n(ball.R) + " m", -1, -1);
-      stroke([apex, [apex[0], -2]], c.H, 1, "4 4", "H");
-      tag("H", apex, "H " + n(ball.H) + " m");
-    }
-    if (layer === 3 || focus === "g") {
-      arrow("g", 0, -1.1, "g " + g + " m/s²", x > 1 ? -1 : 1, 0);
-      if (layer === 3) tag("P", o, "P " + n(0.6 * g) + " N", 0, -1);
-    }
-    if (focus === "T" && layer !== 0)
-      measure(
-        "T",
-        [start[0], -2.42],
-        [end[0], -2.42],
-        "T " + n(ball.T) + " s",
-        0,
-        0.67,
-      );
-    if (focus === "t") tag("t", o, "t " + n(m.t) + " s", -1, -1);
-    if (focus === "v₀" && (m.t > 0 || layer !== 0))
-      tag("v₀", start, "v₀ " + a + " m/s", 0, 1);
   } else if (id === 1) {
     const pivot: Point = [0, 2],
       s = Math.sin(m.q),
       cos = Math.cos(m.q);
-    stroke(shapes[0].p, "#c7e7ff", 1.4, "4 5", "T₀", 0.78);
+    if (m.reveal) stroke(shapes[0].p, "#c7e7ff", 1.4, "4 5", "T₀", 0.78);
     stroke([pivot, [0, 2 - m.length]], "#add4f1", 1, "4 4");
     if (layer === 0 || focus === "L") {
       measure("L", pivot, o, "L " + n(a) + " m", x >= 0 ? -1 : 1, 0.16);
@@ -356,7 +528,7 @@ export function Annotations({
     if (layer === 0 || focus === "θ") {
       arc("θ", pivot, 0.85, -Math.PI / 2, m.q, "θ " + m.angle.toFixed(1) + "°");
     }
-    if (layer === 0 || layer === 2 || focus === "v") {
+    if (m.reveal && (layer === 0 || layer === 2 || focus === "v")) {
       const peak = Math.sqrt(2 * g * a * (1 - Math.cos(b * rad)));
       arrow(
         "v",
@@ -442,23 +614,30 @@ export function Annotations({
     for (const ray of shapes.filter(
       (e) => e.c === "#ffba59" || e.c === "#62aaff",
     )) {
-      stroke(
-        ray.p,
-        ray.c,
-        ray.dashed ? 1.5 : 2,
-        ray.dashed ? "5 5" : "",
-        undefined,
-        layer === 1 ? 0.46 : 0.95,
-      );
-      if (!ray.dashed && m.t > 0) {
-        const [start, ...rest] = ray.p;
-        const end = rest.at(-1)!;
-        const mid: Point = rest.length === 1 ? [0, 0] : rest[0];
-        const f = m.fraction * 2;
-        const [u, v] = f <= 1 ? [start, mid] : [mid, end];
-        const r = f <= 1 ? f : f - 1;
-        dot([u[0] + (v[0] - u[0]) * r, u[1] + (v[1] - u[1]) * r], "#fff", 4);
+      if (!m.reveal) continue;
+      if (ray.dashed) {
+        if (!m.construct || m.t >= 3)
+          stroke(ray.p, ray.c, 1.5, "5 5", undefined, 0.9);
+        continue;
       }
+      const start = ray.p[0],
+        end = ray.p.at(-1)!,
+        mid: Point = ray.p.length === 2 ? [0, 0] : ray.p[1];
+      const progress = Math.min(
+        1,
+        Math.max(0, (m.t - (ray.c === "#ffba59" ? 0 : 1.5)) / 1.5),
+      );
+      const [u, v] = progress <= 0.5 ? [start, mid] : [mid, end];
+      const r = progress <= 0.5 ? 2 * progress : 2 * progress - 1;
+      const tip: Point = [u[0] + (v[0] - u[0]) * r, u[1] + (v[1] - u[1]) * r];
+      const pts =
+        m.construct && progress < 1
+          ? progress <= 0.5
+            ? [start, tip]
+            : [start, mid, tip]
+          : ray.p;
+      stroke(pts, ray.c, 2, "", undefined, layer === 1 ? 0.46 : 0.96);
+      if (progress > 0 && progress < 1) dot(tip, "white", 4);
     }
     if (layer === 1) {
       measure("d", [X, -0.5], [0, -0.5], "d " + m.b + " cm", -1, 0.6);
@@ -475,7 +654,7 @@ export function Annotations({
       else tag("d′", [3, 0], l("Vô cực", "Infinity"));
     } else {
       tag("d", [X, h], l("Vật", "Object"), 0.7, -0.9);
-      if (I !== null && J !== null) {
+      if (m.showImage && I !== null && J !== null) {
         tag(
           "d′",
           [I, J],
@@ -487,7 +666,7 @@ export function Annotations({
         );
         if (layer === 2 || intro)
           tag("M", [I, J / 2], "M " + n(m.opt.m!) + "×", I > 0 ? -1 : 1, 0.4);
-      } else tag("d′", [3, 0], l("Vô cực", "Infinity"));
+      } else if (m.showImage) tag("d′", [3, 0], l("Vô cực", "Infinity"));
     }
   }
   return (
@@ -587,7 +766,7 @@ export function Annotations({
                 fontFamily="monospace"
                 fontWeight="600"
               >
-                {tag.text}
+                {local(tag.text)}
               </text>
             </g>
           );

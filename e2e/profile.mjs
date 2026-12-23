@@ -19,6 +19,8 @@ try {
     );
     await page.goto("http://localhost:4173/pendulum");
     await page.locator(".next").tap();
+    await page.locator(".predict .choices button").first().tap();
+    await page.locator(".next").tap();
     await page.locator(".next").tap();
     if (mode === "3D" && (await page.getByText("3D", { exact: true }).count()))
       await page.getByText("3D", { exact: true }).tap();
@@ -36,7 +38,7 @@ try {
     const trial = await page.evaluate(async () => {
       const out = document.querySelector("output");
       const t = performance.now(),
-        v = parseFloat(out.textContent);
+        v = parseFloat(out.textContent.replace(",", "."));
       let updates = 0;
       const o = new MutationObserver(() => updates++);
       o.observe(out, { subtree: true, characterData: true, childList: true });
@@ -44,7 +46,7 @@ try {
       o.disconnect();
       return {
         seconds: (performance.now() - t) / 1000,
-        simSeconds: parseFloat(out.textContent) - v,
+        simSeconds: parseFloat(out.textContent.replace(",", ".")) - v,
         updates,
         renderer: document.querySelector("canvas") ? "WebGL" : "SVG",
         sceneLoaded: performance

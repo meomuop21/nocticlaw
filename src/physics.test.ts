@@ -204,3 +204,33 @@ test("step and seek keep both pendulum directions and energy consistent", () => 
     }
   }
 });
+test.each([0, 1, 30, 45, 89, 90])(
+  "elevated flight at %i degrees uses the positive root and common world scale",
+  (angle) => {
+    for (const g of [1.62, 3.71, 9.81, 20])
+      for (const y0 of [0, 5, 20]) {
+        const s = shot(10, angle, g, 0, y0),
+          end = shot(10, angle, g, s.T, y0);
+        expect(s.y).toBeCloseTo(y0, 10);
+        expect(s.H).toBeCloseTo(y0 + s.u ** 2 / (2 * g));
+        expect(end.x).toBeCloseTo(s.R);
+        expect(end.y).toBe(0);
+        expect(end.vy).toBeCloseTo(-Math.sqrt(s.u ** 2 + 2 * g * y0));
+        expect(shot(10, angle, g, s.apex, y0).vy).toBeCloseTo(0);
+        if (angle === 0) expect(s.T).toBeCloseTo(Math.sqrt((2 * y0) / g));
+        if (angle === 90) expect(s.R).toBe(0);
+        const scene = diagram(0, 10, angle, g, s.apex, 0, y0);
+        const points = scene.shapes[0].p;
+        expect(points.flat().every(Number.isFinite)).toBe(true);
+        expect(
+          (points.at(-1)![0] - points[0][0]) * 2 * scene.gridStep,
+        ).toBeCloseTo(s.R);
+        expect((points[0][1] + 2) * 2 * scene.gridStep).toBeCloseTo(y0);
+      }
+  },
+);
+test("fixed scale for Moon and Earth keeps the same origin", () => {
+  const views = [1.62, 9.81].map((g) => diagram(0, 10, 45, g, 0, 0, 0, 12));
+  expect(views[0].shapes[0].p[0]).toEqual(views[1].shapes[0].p[0]);
+  expect(views[0].gridStep).toBe(views[1].gridStep);
+});

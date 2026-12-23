@@ -38,14 +38,16 @@ for (const lab of labs)
       await expect(slider).toHaveValue(String(value));
       await expect(slider).toHaveAttribute(
         "aria-valuetext",
-        new RegExp("^" + value + " "),
+        new RegExp("^" + String(value).replace(".", ",") + " "),
       );
     }
     if (lab === "projectile") {
       for (const [j, g] of [9.81, 1.62, 3.71].entries()) {
         await p.locator(".presets button").nth(j).click();
-        await expect(inputs.last()).toHaveValue(String(g));
-        await expect(result.last()).toHaveText((400 / g).toFixed(2));
+        await expect(inputs.nth(2)).toHaveValue(String(g));
+        await expect(result.last()).toHaveText(
+          (400 / g).toFixed(2).replace(".", ","),
+        );
       }
       await adjust(0, 10);
       await adjust(1, 30);
@@ -53,45 +55,52 @@ for (const lab of labs)
       const scrub = p.locator(".scrub input");
       await scrub.fill("500");
       await expect(result).toHaveText([
-        "4.33",
-        "1.25",
-        "8.66",
-        "0.00",
-        "1.25",
-        "1.00",
-        "8.66",
+        "4,33",
+        "1,25",
+        "8,66",
+        "0,00",
+        "1,25",
+        "1,00",
+        "8,66",
       ]);
       await scrub.fill("1000");
-      await expect(result.nth(3)).toHaveText("-5.00");
+      await expect(result.nth(3)).toHaveText("-5,00");
       await p.locator(".actions button").first().click();
-      await expect(p.locator("output")).not.toHaveText("1.00 s");
-      await expect(p.locator("output")).toHaveText("1.00 s");
+      await expect(p.locator("output")).not.toHaveText("1,00 s");
+      await expect(p.locator("output")).toHaveText("1,00 s");
       await expect(p.locator(".actions button").first()).toHaveText("Chạy");
       await adjust(0, 2);
       await adjust(1, 5);
       await adjust(2, 20);
-      expect(Number(await result.nth(4).textContent())).toBeCloseTo(0.00076, 5);
+      expect(
+        Number((await result.nth(4).innerText()).replace(",", ".")),
+      ).toBeCloseTo(0.00076, 5);
       await scrub.fill("500");
-      await expect(result.nth(1)).toHaveText("0.00076");
+      await expect(result.nth(1)).toHaveText("0,00076");
     } else if (lab === "pendulum") {
       await adjust(0, 0.3);
       await adjust(1, 80);
       await adjust(2, 20);
-      await expect(result.nth(0)).toHaveText("80.00");
-      await expect(result.nth(2)).toHaveText("0.77");
-      await expect(result.nth(5)).toHaveText("4.96");
+      await expect(result.nth(0)).toHaveText("80,00");
+      await expect(result.nth(2)).toHaveText("0,77");
+      await expect(result.nth(5)).toHaveText("4,96");
       await p.locator(".actions button").first().click();
-      await expect(result.nth(4)).not.toHaveText("0.00");
+      await expect(result.nth(4)).not.toHaveText("0,00");
       await adjust(1, 5);
-      await expect(p.locator("output")).toHaveText("0.00 s");
-      await expect(result.first()).toHaveText("5.00");
+      await expect(p.locator("output")).toHaveText("0,00 s");
+      await expect(result.first()).toHaveText("5,00");
     } else {
       await adjust(0, 25);
       for (const d of [60, 50, 26, 25, 24, 2]) {
         await adjust(1, d);
         const i = (25 * d) / (d - 25);
         await expect(result).toHaveText(
-          d === 25 ? ["—", "—"] : [i.toFixed(2), (-i / d).toFixed(2)],
+          d === 25
+            ? ["—", "—"]
+            : [
+                i.toFixed(2).replace(".", ","),
+                (-i / d).toFixed(2).replace(".", ","),
+              ],
         );
         await expect(p.locator("aside b")).toContainText(
           d === 25 ? "vô cực" : d > 25 ? "Ảnh thật" : "Ảnh ảo",
@@ -122,7 +131,7 @@ for (const lab of labs.slice(0, 2))
         result = p.locator(".results strong");
       const original = await result.allTextContents();
       await btn.click();
-      await expect(time).not.toHaveText("0.00 s");
+      await expect(time).not.toHaveText("0,00 s");
       await btn.click();
       const paused = await time.innerText();
       const readout = await result.allTextContents();
@@ -134,11 +143,11 @@ for (const lab of labs.slice(0, 2))
       await expect(time).not.toHaveText(paused);
       await p.locator(".reset").click();
       await expect(result).toHaveText(original);
-      await expect(time).toHaveText("0.00 s");
+      await expect(time).toHaveText("0,00 s");
       await btn.click();
-      await expect(time).not.toHaveText("0.00 s");
+      await expect(time).not.toHaveText("0,00 s");
       await p.locator("aside input").first().press("ArrowRight");
-      await expect(time).toHaveText("0.00 s");
+      await expect(time).toHaveText("0,00 s");
       await expect(btn).toHaveText("Chạy");
       expect(errors).toEqual([]);
     },
@@ -196,7 +205,7 @@ test("all camera buttons via keyboard and WebGL context loss", async ({
   );
   await expect(p.locator(".webgl-note")).toBeVisible();
   await p.locator("aside input").last().fill("5");
-  await expect(p.locator(".results strong")).toHaveText(["-10.00", "2.00"]);
+  await expect(p.locator(".results strong")).toHaveText(["-10,00", "2,00"]);
   expect(errors).toEqual([]);
 });
 test("on a narrow screen readouts keep updating when the canvas scrolls out of view", async ({
@@ -207,7 +216,7 @@ test("on a narrow screen readouts keep updating when the canvas scrolls out of v
   await p.locator(".free-toggle").click();
   await p.locator(".notes summary").click();
   await p.locator(".actions button").first().click();
-  await expect(p.locator("output")).not.toHaveText("0.00 s");
+  await expect(p.locator("output")).not.toHaveText("0,00 s");
   await p
     .locator(".results")
     .evaluate((el) => el.scrollIntoView({ block: "start" }));

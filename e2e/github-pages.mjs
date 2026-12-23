@@ -38,7 +38,7 @@ try {
         links.filter((a) => a.protocol.startsWith("http")).map((a) => a.href),
       );
     assert(localLinks.every((href) => href.startsWith(root)));
-    console.log(path, await p.title());
+    console.log(path, await p.title(), response.headers()["cache-control"]);
   }
   await p.locator(".lang").tap();
   await expect(p.locator("html")).toHaveAttribute("lang", "en");
@@ -48,13 +48,24 @@ try {
     await p.reload();
     await expect(p.locator("html")).toHaveAttribute("lang", "en");
     await expect(p.locator(".indicator")).toHaveText("2D");
+    await expect(p.locator("footer")).toContainText("NocticLaw V3");
     await p.locator(".mode").tap();
     await expect(p.locator("canvas")).toBeVisible({ timeout: 15000 });
-    await expect(p.locator(".everyday:visible")).toContainText("Why");
+    await expect(p.locator(".overview")).toBeVisible();
+    await p.locator(".next").tap();
+    await expect(p.locator(".next")).toBeDisabled();
+    await p.locator(".predict .choices button").first().tap();
     await p.locator(".next").tap();
     await p.locator(".moments button").nth(1).tap();
     await p.locator(".next").tap();
-    await p.locator(".mathline button").first().tap();
+    if (path === "projectile") {
+      await expect(p.locator(".parts")).toBeVisible();
+      await p.locator(".next").tap();
+      await expect(p.locator(".graph-picks button")).toHaveCount(5);
+    }
+    const symbol = p.locator(".mathline button").first();
+    if ((await symbol.getAttribute("aria-pressed")) === "false")
+      await symbol.tap();
     await expect(p.locator(".illuminated").first()).toBeVisible();
     await p.locator(".plot-toggle").tap();
     const graph = p.locator(".curve");
@@ -83,7 +94,22 @@ try {
   await expect(p.locator("html")).toHaveAttribute("lang", "vi");
   await p.setViewportSize({ width: 1366, height: 768 });
   await p.goto(root + "pendulum/");
-  await expect(p.locator(".curve")).toBeVisible();
+  await expect(p.locator(".overview")).toBeVisible();
+  await expect(p.locator(".step-link")).toHaveCount(9);
+  await expect(p.locator("footer")).toContainText("NocticLaw V3");
+  await expect(p.locator("footer code")).toHaveText(
+    process.env.EXPECT_SOURCE ||
+      (process.env.GITHUB_EVENT_NAME === "workflow_dispatch" &&
+        process.env.GITHUB_SHA?.slice(0, 7)) ||
+      /^[a-f0-9]{7,}$/,
+  );
+  console.log("NocticLaw V3", await p.locator("footer code").textContent());
+  assert.equal(
+    await p.evaluate(
+      async () => (await navigator.serviceWorker.getRegistrations()).length,
+    ),
+    0,
+  );
   const rail = await p.locator(".step-link").first().boundingBox();
   const center = await p.locator(".stage").boundingBox();
   const side = await p.locator(".lesson-side").boundingBox();
