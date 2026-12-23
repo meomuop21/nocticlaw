@@ -22,6 +22,16 @@ Môi trường Linux, Node.js 24.22.3, Chromium 156.0.8078.79, Playwright 1.66.1
 - **Giao diện.** Kiểm tra điều hướng, bàn phím, thao tác xoay và thu phóng, WebGL mất ngữ cảnh, thiết bị báo 2 GB, giảm chuyển động và tạm ngừng khi khuất. Các lần quét axe tự động trong bộ kiểm thử đều đạt sau khi sửa tên truy cập của nút ¼×. Đã ngăn ResizeObserver cập nhật kích thước SVG khi khung tạm ẩn khiến chiều rộng bằng 0.
 - **Tải trang.** Chỉ tải KaTeX khi mở phần tham khảo. Mô-đun bài học khoảng 20 kB gzip. Vite còn cảnh báo tệp 3D tải riêng khoảng 924 kB sau rút gọn, khoảng 250 kB gzip. Khi thiết bị báo bộ nhớ thấp hoặc bật tiết kiệm dữ liệu, chế độ mặc định dùng SVG.
 
+## Xác minh bản công khai
+
+Đã đẩy mã nguồn [82aea85](https://github.com/meomuop21/nocticlaw/commit/82aea851c8b5c747791c2ee7b3fc1ba8483a0b7b) và bản tĩnh `e80c0f3`. [GitHub Pages triển khai thành công](https://github.com/meomuop21/nocticlaw/actions/runs/51275573919). API Pages báo trạng thái `built`, công khai, bắt buộc HTTPS, không gắn tên miền riêng.
+
+[Kiểm tra sau triển khai](https://github.com/meomuop21/nocticlaw/actions/runs/51275719487) đạt cả hai bước xác minh trên máy chạy GitHub Actions. Bảy trang trả HTTP 200, có canonical đúng và tải được các tài nguyên được kiểm tra. Chrome mô phỏng thiết bị cảm ứng 390 × 844 đã truy cập [Noctic Lab](https://meomuop21.github.io/nocticlaw/lab/), đổi ngôn ngữ, tải lại ba bài, kiểm tra canvas, chuyển tới mốc quan sát, chạm ký hiệu, xác nhận nhãn sáng lên và dùng điều khiển tự do. Kiểm tra đầy đủ năm bước thuộc bộ Playwright chạy cục bộ.
+
+## Thử nghiệm hiệu năng
+
+Chạy `npm run profile` ở bước Giải thích của bài con lắc, khung 360 × 780, DPR 2, CPU giảm tốc bốn lần qua Chrome DevTools và thiết bị khai báo 2 GB. Trong cửa sổ 3 giây, SVG mặc định cập nhật đồng hồ 56 lần, thời gian mô phỏng tăng 3,03 giây, luồng chính bận khoảng 28% và không tải mô-đun 3D. Chọn WebGL thủ công cho 56 lần cập nhật, 3,07 giây mô phỏng và luồng chính bận khoảng 55%. Số lần cập nhật đồng hồ không đo trực tiếp FPS của GPU. Đây là một lượt đo trên máy thử.
+
 ## Giới hạn
 
 Các thử nghiệm di động dùng mô phỏng trình duyệt. Chưa đo trên phần cứng Android thật, trình đọc màn hình thực, Safari, Firefox hay mạng di động yếu. Chưa có đánh giá khả năng hiểu bài với học sinh hoặc chứng nhận WCAG.
