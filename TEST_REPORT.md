@@ -1,4 +1,35 @@
-# Noctic Lab · Báo cáo kiểm định MVP
+# Noctic Lab · Kiểm định bài học tương tác
+
+## Phạm vi bản thiết kế lại
+
+Môi trường Linux, Node.js 24.22.3, Chromium 156.0.8078.79, Playwright 1.66.1 và WebGL phần mềm qua SwiftShader. Các kịch bản dùng bản dựng production. Trang mặc định bằng tiếng Việt, hỗ trợ chuyển sang tiếng Anh.
+
+| Kiểm tra | Kết quả |
+|---|---|
+| ESLint, TypeScript, bản dựng gốc và bản GitHub Pages | Đạt |
+| Vitest | 19/19 đạt |
+| Playwright | 25/25 đạt, gồm 6 hành trình mới qua cả năm bước |
+| Vị trí nhãn 3D ở chiều rộng 360 px | 204/204 trạng thái đã lấy mẫu đạt |
+| Bản dựng GitHub Pages dưới /nocticlaw/ ở máy thử | Đạt cả 7 trang, tải lại từng bài, đổi ngôn ngữ, chạm ký hiệu, WebGL và chế độ tự do |
+
+## Kịch bản và kết quả
+
+- **Ném bóng.** Đối chiếu tầm xa, độ cao, thời gian bay, vận tốc ở đỉnh, năng lượng và quỹ đạo cùng độ cao khi bỏ qua lực cản. Giữ góc 54° và g = 9,81 m/s², thay 10 m/s bằng 20 m/s làm tầm xa tăng từ 9,69 lên 38,78 m.
+- **Con lắc.** Kiểm tra dấu của lực dọc cung, lực căng, gia tốc hướng tâm, vận tốc tiếp tuyến, bảo toàn năng lượng, tích phân Verlet và chu kỳ phi tuyến. Bước tua đưa vật tới điểm đổi chiều và đáy ở cả hai hướng. Giữ góc 5° rồi tăng chiều dài từ 0,5 lên 2 m làm chu kỳ tăng gấp đôi.
+- **Kính lúp.** Kiểm tra phương trình, dấu và độ phóng đại ở mọi cặp giá trị nguyên của hai thanh trượt, vị trí giao hai tia và tia song song tại tiêu điểm. Với f = 10 cm, d = 6 cm cho M = +2,5 và d = 15 cm cho M = −2. Chấm sáng chỉ minh họa đường truyền.
+- **Học theo hướng dẫn.** Hành trình cảm ứng ở 360 × 780 dùng tiếng Việt và chặn WebGL. Ở 390 × 844 dùng tiếng Anh và WebGL. Đã đi qua năm bước, quay lại, chọn mốc, chuyển lớp, chạm các ký hiệu có nút, kiểm tra đánh dấu trong cảnh, bật ¼×, tiến một bước, phát lại, đặt lại và mở, đóng toàn màn hình. Đã thử đáp án đúng, sai, thay thông số sau dự đoán và khôi phục phép thử.
+- **Chú thích.** Đã xem ảnh chụp bài học ở 360 và 390 px. Chỉnh góc kính lúp, vị trí mũi tên và nhãn, tách từng phương trình. Chạy `node e2e/annotations.mjs` với bản preview cổng 4173 để kiểm tra 84 trạng thái ném bóng, 84 trạng thái con lắc và 36 trạng thái thấu kính ở góc nhìn ban đầu. Kiểm tra giao nhau giữa các hộp nhãn, biên khung, tràn ngang, lỗi JS, NaN và lỗi console. Phép thử không bao quát mọi góc xoay hay mức phóng đại.
+- **Giao diện.** Kiểm tra điều hướng, bàn phím, thao tác xoay và thu phóng, WebGL mất ngữ cảnh, thiết bị báo 2 GB, giảm chuyển động và tạm ngừng khi khuất. Các lần quét axe tự động trong bộ kiểm thử đều đạt sau khi sửa tên truy cập của nút ¼×. Đã ngăn ResizeObserver cập nhật kích thước SVG khi khung tạm ẩn khiến chiều rộng bằng 0.
+- **Tải trang.** Chỉ tải KaTeX khi mở phần tham khảo. Mô-đun bài học khoảng 20 kB gzip. Vite còn cảnh báo tệp 3D tải riêng khoảng 924 kB sau rút gọn, khoảng 250 kB gzip. Khi thiết bị báo bộ nhớ thấp hoặc bật tiết kiệm dữ liệu, chế độ mặc định dùng SVG.
+
+## Giới hạn
+
+Các thử nghiệm di động dùng mô phỏng trình duyệt. Chưa đo trên phần cứng Android thật, trình đọc màn hình thực, Safari, Firefox hay mạng di động yếu. Chưa có đánh giá khả năng hiểu bài với học sinh hoặc chứng nhận WCAG.
+
+---
+
+## Lịch sử kiểm định MVP trước khi thiết kế lại
+
 
 Môi trường kiểm thử dùng Linux, Node.js 24.22.3, Chromium 156.0.8078.79, Playwright 1.66.1 và WebGL phần mềm (SwiftShader). Các bài trình duyệt chạy trên bản production, trước khi xuất bản.
 

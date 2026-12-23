@@ -1,5 +1,15 @@
 import { expect, test } from "vitest";
-import { shot, swing, lens, rad, diagram, period } from "./physics";
+import {
+  shot,
+  swing,
+  lens,
+  rad,
+  diagram,
+  period,
+  pendulumForces,
+  motion,
+  lensLayout,
+} from "./physics";
 test("45 degrees, 10 m/s, g=10", () => {
   const s = shot(10, 45, 10);
   expect(s.R).toBeCloseTo(10);
@@ -124,5 +134,73 @@ test("near focus the drawn lens stays clear of the object base", () => {
     const hull = shapes.find((s) => s.p.length > 20)!;
     const object = shapes.find((s) => s.c === hull.c && s.p.length === 2)!;
     expect(Math.max(...hull.p.map(([x]) => x))).toBeLessThan(-object.p[0][0]);
+  }
+});
+test("a pendulum at rest at 60 degrees has the correct tangential component and tension", () => {
+  const s = pendulumForces(2, 10, 60 * rad, 0);
+  expect(s.tension).toBeCloseTo(5);
+  expect(s.tangent).toBeCloseTo(-5 * Math.sqrt(3));
+  expect(s.acceleration[0]).toBeCloseTo((-5 * Math.sqrt(3)) / 2);
+  expect(s.acceleration[1]).toBeCloseTo(-7.5);
+  expect(s.U).toBeCloseTo(10);
+  expect(s.K).toBe(0);
+});
+test("tension and gravity yield the acceleration, velocity is tangent", () => {
+  for (const q of [-1, 0, 0.4, 1])
+    for (const w of [-3, 0, 2]) {
+      const {
+        tension,
+        velocity: [x, y],
+        acceleration: [ax, ay],
+      } = pendulumForces(1.6, 9.81, q, w);
+      expect(ax).toBeCloseTo(-tension * Math.sin(q));
+      expect(ay).toBeCloseTo(tension * Math.cos(q) - 9.81);
+      expect(x * Math.sin(q) - y * Math.cos(q)).toBeCloseTo(0);
+      expect(ax * Math.sin(q) - ay * Math.cos(q)).toBeCloseTo(-1.6 * w * w);
+    }
+});
+test("key frames reach rest and maximum speed on both sides", () => {
+  const t = period(2, 9.81, 40);
+  const bottom = motion(1, 2, 40, 9.81, t / 4);
+  const far = motion(1, 2, 40, 9.81, t / 2);
+  expect(bottom.q).toBeCloseTo(0, 4);
+  expect(bottom.w).toBeLessThan(0);
+  expect(far.w).toBeCloseTo(0, 4);
+  expect(far.q).toBeCloseTo(-40 * rad);
+});
+test("optical object, foci and image all use the same horizontal scale", () => {
+  for (const d of [2, 5, 9, 10, 11, 20, 60]) {
+    const { f, x, h, imageX, imageH } = lensLayout(10, d);
+    expect(x / f).toBeCloseTo(-d / 10);
+    if (d === 10) {
+      expect(imageX).toBeNull();
+      continue;
+    }
+    expect(imageX! / f).toBeCloseTo(d / (d - 10));
+    expect(imageH! / h).toBeCloseTo(-10 / (d - 10));
+  }
+});
+test("lesson predictions agree with the measured ratios", () => {
+  expect(shot(20, 54, 9.81).R / shot(10, 54, 9.81).R).toBeCloseTo(4, 12);
+  expect(period(2, 9.81, 5) / period(0.5, 9.81, 5)).toBeCloseTo(2, 12);
+  expect(lens(10, 6)).toEqual({ i: -15, m: 2.5 });
+  expect(lens(10, 15)).toEqual({ i: 30, m: -2 });
+});
+test("step and seek keep both pendulum directions and energy consistent", () => {
+  for (const [L, g, angle] of [
+    [0.3, 20, 80],
+    [3, 1, 5],
+    [2, 9.81, 35],
+  ]) {
+    const T = period(L, g, angle);
+    const E = L * g * (1 - Math.cos(angle * rad));
+    for (let j = 0; j <= 32; j++) {
+      const { q, w } = motion(1, L, angle, g, (T * j) / 16);
+      const p = pendulumForces(L, g, q, w);
+      expect(Math.abs(p.K + p.U - E) / E).toBeLessThan(0.0001);
+      if (j % 8 !== 0)
+        expect(Math.sign(p.velocity[0])).toBe(j % 16 < 8 ? -1 : 1);
+      else expect(w).toBe(0);
+    }
   }
 });

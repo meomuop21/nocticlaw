@@ -18,7 +18,8 @@ try {
       Object.defineProperty(navigator, "deviceMemory", { value: 2 }),
     );
     await page.goto("http://localhost:4173/pendulum");
-    await page.locator("aside input").first().waitFor();
+    await page.locator(".next").tap();
+    await page.locator(".next").tap();
     if (mode === "3D" && (await page.getByText("3D", { exact: true }).count()))
       await page.getByText("3D", { exact: true }).tap();
     await page.waitForLoadState("networkidle");

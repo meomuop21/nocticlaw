@@ -10,9 +10,28 @@ import {
 } from "react";
 import { Play, Pause, RotateCcw } from "lucide-react";
 import { Camera, type OrbitRef } from "./Camera";
-import { Equations } from "./Equations";
-import { period, diagram, shot, swing, lens, rad } from "./physics";
+import { motion, rad, period, shot, lens } from "./physics";
+import { model, n, layers, questions, type SymbolKey } from "./model";
+import { Annotations } from "./Annotations";
+import { Formula, Teacher, guide } from "./Teaching";
+import { activity, Challenge } from "./Activities";
+import {
+  Maximize,
+  Minimize,
+  StepForward,
+  Repeat,
+  ChevronLeft,
+  ChevronRight,
+  SlidersHorizontal,
+  BookOpen,
+  ArrowLeft,
+} from "lucide-react";
 import { useVisible } from "./Atom";
+import "./lesson.css";
+const Equations = lazy(() =>
+  import("./Equations").then((module) => ({ default: module.Equations })),
+);
+
 const device = navigator as Navigator & {
   deviceMemory?: number;
   connection?: { saveData?: boolean };
@@ -41,13 +60,16 @@ class Boundary extends Component<{ children: ReactNode; fail: () => void }> {
     return this.state.failed ? null : this.props.children;
   }
 }
-// Keep tiny but measurable heights, times and energies distinct from zero.
-function n(x: number) {
-  if (Math.abs(x) < 1e-8) return "0.00";
-  return Math.abs(x) < 0.1
-    ? x.toFixed(Math.min(8, 1 - Math.floor(Math.log10(Math.abs(x)))))
-    : x.toFixed(2);
-}
+const guided = [
+  [10, 54, 9.81],
+  [2, 35, 9.81],
+  [10, 6, 9.81],
+];
+const experiments = [
+  [20, 45, 9.81],
+  [2, 35, 9.81],
+  [10, 30, 9.81],
+];
 export default function Lab({
   id,
   title,
@@ -58,62 +80,155 @@ export default function Lab({
   en: boolean;
 }) {
   const l = (v: string, e: string) => (en ? e : v);
-  const [[a, b, g], change] = useState(
-    [
-      [20, 45, 9.81],
-      [2, 35, 9.81],
-      [10, 30, 9.81],
-    ][id],
-  );
-  const initial = { t: 0, q: b * rad, w: 0 };
-  const [{ t, q, w }, update] = useState(initial);
-  const orbit: OrbitRef = useRef(null);
-  const [running, run] = useState(false),
-    [unsupported, setUnsupported] = useState(() => !economy && !hasWebGL());
+  const task = activity(id, l);
+  const [stage, setStage] = useState(0),
+    [free, setFree] = useState(false);
+  const [layer, setLayer] = useState(0),
+    [focus, setFocus] = useState<SymbolKey | null>(null);
+  const [[a, b, g], change] = useState(guided[id]);
+  const [choice, choose] = useState<number | null>(null),
+    [tested, setTested] = useState(false);
+  const [t, seek] = useState(0),
+    [slow, setSlow] = useState(false),
+    [running, run] = useState(false);
+  const [unsupported, setUnsupported] = useState(() => !economy && !hasWebGL());
   const [flat, setFlat] = useState(unsupported || economy);
+  const [matrix, setMatrix] = useState<number[] | null>(null);
+  const [showReference, setReference] = useState(false);
+  const [full, setFull] = useState(false);
+  const theater = useRef<HTMLDivElement>(null);
+  const orbit: OrbitRef = useRef(null);
   function fallbackMode() {
     setUnsupported(true);
     setFlat(true);
   }
-  const { visible, ref } = useVisible();
-  const measurements = useVisible();
+  const { visible, ref } = useVisible(),
+    measurements = useVisible();
   const watching = visible || measurements.visible;
-  function reveal() {
-    requestAnimationFrame(() =>
-      ref.current?.scrollIntoView({ block: "nearest" }),
-    );
+  const { q, w } = motion(id, a, b, g, t);
+  const frame = model(id, a, b, g, t, q, w);
+  const {
+    duration,
+    ball: { T, H, R, x, y, vx, vy },
+    opt: { i, m },
+    pend: { K, U },
+  } = frame;
+  const end = t >= duration && id !== 1;
+  const showFormula = free || stage === 2 || stage === 3;
+  const trial = stage === 3 && !free;
+  const which = id === 2 ? 1 : 0;
+  function stopAt(time = 0) {
+    run(false);
+    seek(time);
   }
-  const { T, H, R, x, y, vx, vy } = shot(a, b, g, t),
-    { i, m } = lens(a, b);
-  const end = id === 0 && t >= T;
-  const { shapes, floor, gridStep, lensRadius } = diagram(id, a, b, g, t, q);
-  const K = (a * w) ** 2 / 2,
-    U = g * a * (1 - Math.cos(q));
-  useEffect(() => {
-    if (!running || end || !watching) return;
-    let last = performance.now(),
-      frame = 0;
-    function step(now: number) {
-      const dt = Math.max(0, (now - last) / 1000);
-      if (dt >= 1 / (economy ? 20 : 32)) {
-        last = now;
-        update((prev) =>
-          id === 0
-            ? { ...prev, t: Math.min(T, prev.t + dt) }
-            : { t: prev.t + dt, ...swing(prev.q, prev.w, a, g, dt) },
-        );
-      }
-      frame = requestAnimationFrame(step);
-    }
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [running, end, watching, a, g, id, T]);
+  function pick(next: number) {
+    setLayer(next);
+    setFocus(null);
+  }
+  function move(next: number, experiment = false) {
+    setStage(next);
+    setFree(experiment);
+    choose(null);
+    setTested(false);
+    const continuing =
+      !free &&
+      !experiment &&
+      ((stage === 1 && next === 2) || (stage === 2 && next === 1));
+    stopAt(continuing ? t : 0);
+    pick(
+      experiment
+        ? 0
+        : next === 2
+          ? [1, 1, 0][id]
+          : next === 3
+            ? [2, 0, 2][id]
+            : next === 4
+              ? [1, 2, 0][id]
+              : 0,
+    );
+    if (!continuing)
+      change(
+        experiment
+          ? experiments[id]
+          : next === 3 && id === 1
+            ? [0.5, 5, 9.81]
+            : guided[id],
+      );
+    if (!continuing) orbit.current?.reset();
+    requestAnimationFrame(() => {
+      if (theater.current && full) theater.current.scrollTop = 0;
+      else theater.current?.scrollIntoView({ block: "start" });
+    });
+  }
   function edit(j: number, value: number) {
     const next = [a, b, g];
     next[j] = value;
     change(next);
-    run(false);
-    update({ ...initial, q: next[1] * rad });
+    stopAt();
+    if (free)
+      pick(
+        id === 2
+          ? layer === 2 && j === 1 && value !== a
+            ? 2
+            : 1
+          : id === 0 && j === 2
+            ? 3
+            : id === 1 && j === 1
+              ? 1
+              : 0,
+      );
+    if (free || trial)
+      setFocus(
+        (
+          [
+            ["v₀", "α", "g"],
+            ["L", "θ", "g"],
+            ["f", "d"],
+          ] as SymbolKey[][]
+        )[id][j],
+      );
+  }
+  useEffect(() => {
+    if (!running || end || !watching) return;
+    let last = performance.now(),
+      handle = 0;
+    function step(now: number) {
+      const dt = (now - last) / 1000;
+      if (dt >= 1 / (economy ? 20 : 30)) {
+        last = now;
+        seek((prev) => {
+          const next = prev + Math.min(0.15, dt) * (slow ? 0.25 : 1);
+          return id === 1 ? next : Math.min(duration, next);
+        });
+      }
+      handle = requestAnimationFrame(step);
+    }
+    handle = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(handle);
+  }, [running, end, watching, duration, id, slow]);
+  useEffect(() => {
+    if (!full) return;
+    const close = () => {
+      if (!document.fullscreenElement) setFull(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFull(false);
+    };
+    document.addEventListener("fullscreenchange", close);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("fullscreenchange", close);
+      document.removeEventListener("keydown", key);
+    };
+  }, [full]);
+  function fullscreen() {
+    if (full) {
+      if (document.fullscreenElement) void document.exitFullscreen();
+      setFull(false);
+    } else {
+      setFull(true);
+      void theater.current?.requestFullscreen?.().catch(() => {});
+    }
   }
   const labels = [
     [
@@ -177,262 +292,512 @@ export default function Lab({
   ][id];
   const explanation = [
     l(
-      "Bỏ qua lực cản không khí, coi g không đổi. Góc α đo từ phương ngang. Điểm ném và điểm rơi cùng độ cao. Sau t giây, x là độ dịch chuyển ngang, y là độ cao. Mũi tên vàng chỉ vận tốc, có thành phần ngang vₓ không đổi và thành phần đứng vᵧ giảm do trọng lực.",
-      "Assume no drag, constant gravity and equal launch and landing heights. Measure α above the horizontal. After t seconds, x is horizontal distance and y is height. The gold velocity arrow has constant horizontal component vₓ and decreasing vertical component vᵧ.",
+      "Bỏ qua lực cản không khí, coi g không đổi. Góc α đo từ phương ngang. Điểm ném và điểm rơi cùng độ cao. Sau t giây, x là độ dịch chuyển ngang, y là độ cao. Mũi tên màu tách vận tốc, có thành phần ngang vₓ không đổi và thành phần đứng vᵧ giảm do trọng lực.",
+      "Assume no drag, constant gravity and equal launch and landing heights. Measure α above the horizontal. After t seconds, x is horizontal distance and y is height. The velocity arrows show constant horizontal component vₓ and decreasing vertical component vᵧ.",
     ),
     l(
       "Thả vật có khối lượng m = 1 kg từ trạng thái nghỉ. Dây nhẹ, không giãn. Chọn mốc thế năng ở vị trí thấp nhất. θ đo từ phương thẳng đứng, ω là vận tốc góc. Không có ma sát, động năng và thế năng chuyển hóa qua lại. T₀ chỉ xấp xỉ chu kỳ khi góc nhỏ. T là chu kỳ có tính đến biên độ. Mô phỏng giải phương trình chuyển động phi tuyến theo từng bước thời gian.",
       "Release a bob of mass m = 1 kg from rest on a massless, inextensible string. Potential energy is zero at the lowest point. θ measures displacement from vertical and ω is angular velocity. Without friction, kinetic and potential energy trade off. T₀ approximates the period only for small angles. T accounts for amplitude. Motion uses nonlinear numerical integration.",
     ),
     l(
-      "Mô hình thấu kính mỏng hội tụ với tia gần trục. Vật ở bên trái, màu xanh ngọc. Ảnh màu trắng. Hai chấm là tiêu điểm. Tiêu cự f và khoảng cách vật d tính bằng cm. Tia tới màu vàng song song với trục chính nên tia ló qua tiêu điểm bên phải. Tia xanh qua quang tâm đi thẳng. Nét đứt là đường kéo dài. d′ dương cho ảnh thật bên phải, âm cho ảnh ảo bên trái. M âm nghĩa là ảnh ngược chiều.",
-      "Thin converging lens, paraxial approximation. The teal arrow on the left is the object and the white arrow is the image. Dots mark the foci. Focal length f and object distance d are in cm. The parallel gold ray bends through the far focus. The blue central ray continues straight. Dashes extend rays backward. Positive d′ means a real image on the right, negative a virtual image on the left. Negative M means inverted.",
+      "Mô hình thấu kính mỏng hội tụ với tia gần trục. Vật ở bên trái, màu xanh ngọc. Ảnh màu hồng. Hai chấm là tiêu điểm. Tiêu cự f và khoảng cách vật d tính bằng cm. Tia tới màu vàng song song với trục chính nên tia ló qua tiêu điểm bên phải. Tia xanh qua quang tâm đi thẳng. Nét đứt là đường kéo dài. d′ dương cho ảnh thật bên phải, âm cho ảnh ảo bên trái. M âm nghĩa là ảnh ngược chiều.",
+      "Thin converging lens, paraxial approximation. The teal letter on the left is the object and the pink letter is the image. Dots mark the foci. Focal length f and object distance d are in cm. The parallel gold ray bends through the far focus. The blue central ray continues straight. Dashes extend rays backward. Positive d′ means a real image on the right, negative a virtual image on the left. Negative M means inverted.",
     ),
   ][id];
-  const fallback = (
-    <svg viewBox="-5 -3 10 6" className="w-full h-full">
-      {id === 0 && <path d="M-5 2H5" stroke="#456480" strokeWidth=".03" />}
-      {shapes.map(({ p, c, r, dashed }, j) =>
-        r ? (
-          <circle key={j} cx={p[0][0]} cy={-p[0][1]} r={r} fill={c} />
-        ) : (
-          <polyline
-            key={j}
-            points={p.map(([x, y]) => [x, -y].join(",")).join(" ")}
-            stroke={c}
-            strokeWidth=".04"
-            fill="none"
-            strokeDasharray={dashed ? ".12 .08" : undefined}
-          />
-        ),
-      )}
-    </svg>
-  );
+  const stages = [
+    l("Câu hỏi", "Question"),
+    l("Quan sát", "Observe"),
+    l("Giải thích", "Explain"),
+    l("Dự đoán", "Predict"),
+    l("Tự kiểm tra", "Check"),
+  ];
+  const moment = [0, id === 1 ? 0.25 : 0.5, id === 1 ? 0.5 : 1];
+  const baseline = [shot(10, 54, 9.81).R, period(0.5, 9.81, 5), lens(10, 6).m!][
+    id
+  ];
+  const note = [
+    l(
+      "Bỏ qua lực cản, bóng m = 0,6 kg trở về cùng độ cao. Hình tự đổi tỉ lệ.",
+      "No drag. The 0.6 kg ball returns to release height. The scene rescales.",
+    ),
+    l(
+      "Vật m = 1 kg, bỏ qua ma sát. T₀ dùng cho góc nhỏ. Chu kỳ thực T",
+      "Bob mass m = 1 kg, no friction. T₀ assumes a small angle. Actual period T",
+    ) +
+      " ≈ " +
+      n(duration) +
+      " s.",
+    l(
+      "Kính mỏng, tia gần trục. d′ âm bên trái, dương bên phải. Chấm sáng chỉ đường đi, không đo thời gian.",
+      "Thin lens, near-axis rays. Negative d′ on the left, positive on the right. Dots trace paths, not travel times.",
+    ),
+  ][id];
+  const text =
+    trial && tested && [a, b][which] === task.target
+      ? (choice === task.answer
+          ? l("Đúng rồi! ", "That's right! ")
+          : l(
+              "Kết quả khác dự đoán. ",
+              "The result differs from your prediction. ",
+            )) + task.why
+      : trial && tested && id === 0
+        ? l(
+            "Nhìn số mũ 2 trên v₀. Khi góc ném giữ nguyên, tốc độ gấp ba sẽ cho tầm xa R gấp chín.",
+            "Notice the square on v₀. At the same angle, tripling the speed gives nine times the range R.",
+          )
+        : !free && stage === 0 && t === 0
+          ? task.intro
+          : trial && !tested
+            ? [
+                l(
+                  "Quan sát R, quãng ngang đi được khi bóng trở lại độ cao cũ.",
+                  "Watch R, the horizontal distance travelled by the time the ball returns to its original height.",
+                ),
+                l(
+                  "Mỗi lần trở lại điểm thả là một chu kỳ T. Hãy dự đoán trước khi thử.",
+                  "Each return to the release point takes one period T. Predict before you test.",
+                ),
+                l(
+                  "Dấu của M cho biết chiều ảnh. Hãy thử dự đoán khi chữ đi qua tiêu điểm.",
+                  "The sign of M tells you the image orientation. Predict what happens as the letter crosses the focus.",
+                ),
+              ][id]
+            : !free && stage === 2 && id === 1 && layer === 0
+              ? l(
+                  "Dây dài hơn, cung đường dài hơn. Với cùng góc thả, lực kéo dọc cung vẫn như cũ nên góc đổi chậm hơn và chu kỳ dài hơn.",
+                  "A longer rope gives a longer arc. At the same angle the restoring force is unchanged, so the angle changes more slowly and a cycle takes longer.",
+                )
+              : guide(
+                  frame,
+                  layer,
+                  l,
+                  tested || (free && a !== experiments[id][0] && t === 0),
+                );
+  const timeline =
+    id === 2 ? Math.round(100 * frame.fraction) + "%" : n(t) + " s";
+  const screenText = [
+    title,
+    text,
+    timeline,
+    ...(id === 1
+      ? [
+          `S ${n(frame.pend.tension)} N, P ${g} N, Fₜ ${n(frame.pend.tangent)} N, v ${n(Math.abs(frame.pend.v))} m/s, a ${n(Math.hypot(...frame.pend.acceleration))} m/s²`,
+        ]
+      : []),
+    ...results.map(
+      (r, j) => r + " " + (values[j] === null ? "—" : n(values[j])),
+    ),
+  ].join(". ");
+  const fullName = full
+    ? l("Thoát toàn màn hình", "Exit fullscreen")
+    : l("Toàn màn hình", "Fullscreen");
   return (
     <section className="experiment">
-      <a className="accent" href={routes[1]}>
-        ← Noctic Lab
-      </a>
-      <h1>{title}</h1>
-      <div className={"lab lab-" + id}>
-        <div className="min-w-0">
-          <div className="stage" ref={ref} role="img" aria-label={explanation}>
-            {flat ? (
-              fallback
-            ) : (
-              <Boundary fail={fallbackMode}>
-                <Suspense fallback={fallback}>
-                  <Scene
-                    visible={visible}
-                    lensRadius={lensRadius}
-                    orbit={orbit}
-                    shapes={shapes}
-                    floor={floor}
-                    id={id}
-                    fail={fallbackMode}
-                  />
-                </Suspense>
-              </Boundary>
-            )}
-            {id === 0 && (
-              <span className="scale">
-                {flat
-                  ? "R = " + n(R) + " m"
-                  : l("1 ô", "1 cell") + " ≈ " + n(gridStep) + " m"}
-              </span>
-            )}
+      <div className="lesson-head">
+        <div>
+          <a className="accent" href={routes[1]}>
+            <ArrowLeft size={15} /> Noctic Lab
+          </a>
+          <h1>{title}</h1>
+        </div>
+        <button
+          className="free-toggle"
+          aria-pressed={free}
+          onClick={() => move(stage, !free)}
+        >
+          {free ? <BookOpen /> : <SlidersHorizontal />}
+          {free ? l("Học từng bước", "Guided lesson") : l("Tự do", "Free mode")}
+        </button>
+      </div>
+      <div ref={theater} className={"theater" + (full ? " expanded" : "")}>
+        {!free && (
+          <div className="progress">
+            <div>
+              {stages[stage]} <span>{stage + 1} / 5</span>
+            </div>
+            {stages.map((s, j) => (
+              <i key={s} className={j <= stage ? "complete" : ""} />
+            ))}
           </div>
-          <div className="actions">
-            {id !== 2 && (
-              <>
+        )}
+        {!free && stage === 0 && (
+          <h2 className="everyday">{questions(l)[id]}</h2>
+        )}
+        <div className="lesson-grid">
+          <div className="viewer">
+            <div className="view-tools">
+              <span className="indicator">{flat ? "2D" : "3D"}</span>
+              {unsupported ? (
+                <span className="webgl-note">
+                  {l("WebGL không khả dụng", "WebGL unavailable")}
+                </span>
+              ) : (
                 <button
-                  className="btn"
+                  className="mode"
                   onClick={() => {
-                    reveal();
-                    if (end) update(initial);
-                    run(end || !running);
+                    if (flat && economy && !hasWebGL()) fallbackMode();
+                    else {
+                      setMatrix(null);
+                      setFlat(!flat);
+                    }
                   }}
                 >
-                  {running && !end ? (
-                    <>
-                      <Pause />
-                      {l("Tạm dừng", "Pause")}
-                    </>
-                  ) : (
-                    <>
-                      <Play />
-                      {l("Chạy", "Play")}
-                    </>
-                  )}
+                  {flat ? "3D" : "2D"}
                 </button>
-                <button
-                  className="btn ghost reset"
-                  title={l("Đặt lại", "Reset")}
-                  aria-label={l("Đặt lại", "Reset")}
-                  onClick={() => {
-                    run(false);
-                    update(initial);
-                  }}
-                >
-                  <RotateCcw />
-                </button>
-                <output aria-live="off" aria-label={l("Thời gian", "Time")}>
-                  {n(t)} s
-                </output>
-              </>
-            )}
-            {unsupported ? (
-              <span className="webgl-note">
-                2D · {l("WebGL không khả dụng", "WebGL unavailable")}
-              </span>
-            ) : (
+              )}
+              {!flat && <Camera orbit={orbit} en={en} />}
               <button
-                className="btn ghost mode"
+                className="fullscreen"
+                onClick={fullscreen}
+                aria-label={fullName}
+                title={fullName}
+              >
+                {full ? <Minimize /> : <Maximize />}
+              </button>
+            </div>
+            <div className="stage" ref={ref} role="img" aria-label={screenText}>
+              {!flat && (
+                <Boundary fail={fallbackMode}>
+                  <Suspense fallback={null}>
+                    <Scene
+                      visible={visible}
+                      m={frame}
+                      orbit={orbit}
+                      fail={fallbackMode}
+                      publish={setMatrix}
+                    />
+                  </Suspense>
+                </Boundary>
+              )}
+              <Annotations
+                m={frame}
+                l={l}
+                layer={layer}
+                focus={focus}
+                flat={flat || !matrix}
+                matrix={matrix}
+                intro={!free && stage === 0}
+              />
+            </div>
+            {(free || stage === 2) && (
+              <div
+                className="layers"
+                role="group"
+                aria-label={l("Lớp chú thích", "Annotations")}
+              >
+                {layers(id, l).map((s, j) => (
+                  <button
+                    key={j}
+                    aria-pressed={layer === j}
+                    onClick={() => pick(j)}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="actions">
+              <button
+                className="play"
                 onClick={() => {
-                  if (flat && economy && !hasWebGL()) fallbackMode();
-                  else setFlat(!flat);
-                  reveal();
+                  if (end) seek(0);
+                  run(end || !running);
                 }}
               >
-                {flat ? "3D" : "2D"}
+                {running && !end ? (
+                  <>
+                    <Pause />
+                    {l("Tạm dừng", "Pause")}
+                  </>
+                ) : (
+                  <>
+                    <Play />
+                    {l("Chạy", "Play")}
+                  </>
+                )}
               </button>
+              <button
+                className="step"
+                title={l("Tiến một bước", "Step forward")}
+                aria-label={l("Tiến một bước", "Step forward")}
+                onClick={() =>
+                  stopAt(
+                    end
+                      ? 0
+                      : Math.min(
+                          id === 1 ? Infinity : duration,
+                          t + duration / 16,
+                        ),
+                  )
+                }
+              >
+                <StepForward />
+              </button>
+              <button
+                className="slow"
+                aria-pressed={slow}
+                title={l("Chuyển động chậm", "Slow motion")}
+                aria-label={l("¼× Chuyển động chậm", "¼× Slow motion")}
+                onClick={() => setSlow(!slow)}
+              >
+                ¼×
+              </button>
+              <button
+                className="replay"
+                title={l("Phát lại", "Replay")}
+                aria-label={l("Phát lại", "Replay")}
+                onClick={() => {
+                  seek(0);
+                  run(true);
+                }}
+              >
+                <Repeat />
+              </button>
+              <button
+                className="reset"
+                title={l("Đặt lại", "Reset")}
+                aria-label={l("Đặt lại", "Reset")}
+                onClick={() => stopAt()}
+              >
+                <RotateCcw />
+              </button>
+              <output
+                aria-live="off"
+                aria-label={
+                  id === 2
+                    ? l("Tiến trình", "Progress")
+                    : l("Thời gian", "Time")
+                }
+              >
+                {timeline}
+              </output>
+            </div>
+            {(free || stage === 1) && (
+              <label className="scrub">
+                <input
+                  type="range"
+                  min="0"
+                  max="1000"
+                  value={Math.round(frame.fraction * 1000)}
+                  aria-label={
+                    id === 0
+                      ? l("Tua theo quỹ đạo", "Flight timeline")
+                      : l("Tua từng bước", "Timeline")
+                  }
+                  aria-valuetext={timeline}
+                  onChange={(e) =>
+                    stopAt((duration * Number(e.target.value)) / 1000)
+                  }
+                />
+              </label>
+            )}
+            {!free && (stage === 1 || (stage === 2 && id === 2)) && (
+              <div className="moments">
+                {task.observe.map((s, j) => (
+                  <button
+                    key={j}
+                    onClick={() => {
+                      if (id === 2) {
+                        setFocus(null);
+                        edit(1, [6, 10, 18][j]);
+                        stopAt(3);
+                      } else stopAt(duration * moment[j]);
+                    }}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
             )}
           </div>
-          {id === 0 && (
-            <label className="scrub">
-              {l("Tua theo quỹ đạo", "Flight timeline")}
-              <strong>{Math.round((100 * t) / T)}%</strong>
-              <input
-                type="range"
-                min="0"
-                max="1000"
-                value={Math.round((t * 1000) / T)}
-                aria-label={l("Tua theo quỹ đạo", "Flight timeline")}
-                aria-valuetext={n(t) + " s"}
-                onChange={(e) => {
-                  run(false);
-                  update({ ...initial, t: T * (+e.target.value / 1000) });
+          <div className={"lesson-side" + (trial && tested ? " tested" : "")}>
+            {(free || stage !== 4) && <Teacher text={text} />}
+            {showFormula && (
+              <Formula
+                m={frame}
+                layer={layer}
+                l={l}
+                focus={focus}
+                select={setFocus}
+                trial={trial}
+              />
+            )}
+            {!free && stage >= 3 && (
+              <Challenge
+                m={frame}
+                l={l}
+                quiz={stage === 4}
+                choice={choice}
+                choose={choose}
+                test={() => {
+                  edit(which, task.target);
+                  setTested(true);
+                  run(true);
+                  requestAnimationFrame(() => {
+                    if (full && theater.current) theater.current.scrollTop = 0;
+                    else theater.current?.scrollIntoView({ block: "start" });
+                  });
                 }}
+                done={tested}
+                baseline={baseline}
               />
-            </label>
-          )}
-          {!flat && <Camera orbit={orbit} en={en} />}
-        </div>
-        <aside aria-label={l("Thông số", "Parameters")}>
-          {labels.map((s, j) => (
-            <label key={j}>
-              {s}
-              <strong>
-                {[a, b, g][j]}{" "}
-                {id === 2 ? "cm" : [id ? "m" : "m/s", "°", "m/s²"][j]}
-              </strong>
-              <input
-                aria-label={s}
-                aria-valuetext={
-                  [a, b, g][j] +
-                  " " +
-                  (id === 2 ? "cm" : [id ? "m" : "m/s", "°", "m/s²"][j])
-                }
-                type="range"
-                min={params[j][0]}
-                max={params[j][1]}
-                step={params[j][2]}
-                value={[a, b, g][j]}
-                onChange={(e) => edit(j, +e.target.value)}
-              />
-            </label>
-          ))}
-          {id === 0 && (
-            <div className="presets">
-              {[9.81, 1.62, 3.71].map((v, j) => (
+            )}
+            {(free || (trial && tested)) && (
+              <aside aria-label={l("Thông số", "Parameters")}>
+                {labels.map(
+                  (s, j) =>
+                    (free || j === which) && (
+                      <label key={j}>
+                        {s}
+                        <strong>
+                          {[a, b, g][j]}{" "}
+                          {id === 2 ? "cm" : [id ? "m" : "m/s", "°", "m/s²"][j]}
+                        </strong>
+                        <input
+                          aria-label={s}
+                          aria-valuetext={
+                            [a, b, g][j] +
+                            " " +
+                            (id === 2
+                              ? "cm"
+                              : [id ? "m" : "m/s", "°", "m/s²"][j])
+                          }
+                          type="range"
+                          min={params[j][0]}
+                          max={params[j][1]}
+                          step={params[j][2]}
+                          value={[a, b, g][j]}
+                          onChange={(e) => edit(j, +e.target.value)}
+                        />
+                      </label>
+                    ),
+                )}
+                {free && id === 0 && (
+                  <div className="presets">
+                    {[9.81, 1.62, 3.71].map((v, j) => (
+                      <button
+                        key={v}
+                        className="btn ghost"
+                        aria-pressed={g === v}
+                        onClick={() => edit(2, v)}
+                      >
+                        {
+                          (en
+                            ? ["Earth", "Moon", "Mars"]
+                            : ["Trái Đất", "Mặt Trăng", "Sao Hỏa"])[j]
+                        }
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {id === 2 && (
+                  <b className="accent">
+                    {i === null
+                      ? l(
+                          "Tia ló song song · Ảnh ở vô cực",
+                          "Parallel rays · Image at infinity",
+                        )
+                      : i > 0
+                        ? l("Ảnh thật, ngược chiều", "Real, inverted")
+                        : l("Ảnh ảo, cùng chiều", "Virtual, upright")}
+                  </b>
+                )}
+              </aside>
+            )}
+            {showFormula && <div className="fineprint">{note}</div>}
+            {!free && (
+              <div className="step-nav">
                 <button
-                  key={v}
-                  className="btn ghost"
-                  aria-pressed={g === v}
-                  onClick={() => edit(2, v)}
+                  className="prev"
+                  disabled={stage === 0}
+                  onClick={() => move(stage - 1)}
                 >
-                  {
-                    (en
-                      ? ["Earth", "Moon", "Mars"]
-                      : ["Trái Đất", "Mặt Trăng", "Sao Hỏa"])[j]
-                  }
+                  <ChevronLeft />
+                  {l("Trước", "Previous")}
                 </button>
-              ))}
-            </div>
-          )}
-          {id === 2 && (
-            <b className="accent">
-              {i === null
-                ? l(
-                    "Tia ló song song · Ảnh ở vô cực",
-                    "Parallel rays · Image at infinity",
-                  )
-                : i > 0
-                  ? l("Ảnh thật, ngược chiều", "Real, inverted")
-                  : l("Ảnh ảo, cùng chiều", "Virtual, upright")}
-            </b>
-          )}
-        </aside>
+                {stage === 4 ? (
+                  <a className="next" href={routes[1]}>
+                    {l("Về thư viện", "Library")}
+                    <ChevronRight />
+                  </a>
+                ) : (
+                  <button className="next" onClick={() => move(stage + 1)}>
+                    {l("Tiếp theo", "Next")}
+                    <ChevronRight />
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
-      <h2 className="subhead">{l("Kết quả", "Measurements")}</h2>
-      <div className="results" ref={measurements.ref}>
-        {results.map((s, j) => (
-          <div key={j}>
-            {s}
-            <strong>{values[j] === null ? "—" : n(values[j])}</strong>
-          </div>
-        ))}
+      <div className={free ? "" : "hidden"}>
+        <div ref={measurements.ref}>
+          {free && (
+            <>
+              <h2 className="subhead">{l("Kết quả", "Measurements")}</h2>
+              <div className="results">
+                {results.map((s, j) => (
+                  <div key={j}>
+                    {s}
+                    <strong>{values[j] === null ? "—" : n(values[j])}</strong>
+                  </div>
+                ))}
+              </div>
+              {id === 1 && (
+                <>
+                  <div className="energy" aria-hidden="true">
+                    <div style={{ width: (100 * K) / (K + U) + "%" }} />
+                  </div>
+                  <div className="key">
+                    <span className="accent">
+                      K · {Math.round((100 * K) / (K + U))}%
+                    </span>
+                    U · {100 - Math.round((100 * K) / (K + U))}%
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </div>
+        {free && (
+          <>
+            {" "}
+            <details
+              className="notes"
+              onToggle={(e) => setReference(e.currentTarget.open)}
+            >
+              <summary>
+                {l("Mô hình và công thức", "Model and equations")}
+              </summary>
+              <p>{explanation}</p>
+              <p className="note">
+                {
+                  [
+                    l(
+                      "Đồ thị tự đổi tỉ lệ để hiện trọn quỹ đạo. So sánh tầm xa bằng giá trị R.",
+                      "The plot rescales to fit the flight. Compare distances using R.",
+                    ),
+                    l(
+                      "Hình vẽ minh họa. Tỉ lệ hiển thị thay đổi theo chiều dài dây.",
+                      "The drawing is schematic. Its scale changes with the length.",
+                    ),
+                    l(
+                      "Hình tự điều chỉnh tỉ lệ. Gần tiêu điểm, vật hoặc ảnh có thể rất nhỏ.",
+                      "The diagram rescales automatically. Near the focus the object or image can appear very small.",
+                    ),
+                  ][id]
+                }
+              </p>
+              {showReference && (
+                <Suspense fallback={<span>…</span>}>
+                  <Equations id={id} a={a} b={b} g={g} />
+                </Suspense>
+              )}
+            </details>
+          </>
+        )}
       </div>
-      {id === 1 && (
-        <>
-          <div className="energy" aria-hidden="true">
-            <div style={{ width: (100 * K) / (K + U) + "%" }} />
-          </div>
-          <div className="key">
-            <span className="accent">
-              K · {Math.round((100 * K) / (K + U))}%
-            </span>
-            U · {100 - Math.round((100 * K) / (K + U))}%
-          </div>
-        </>
-      )}
-      <h2 className="subhead">{l("Giải thích", "How it works")}</h2>
-      <p>{explanation}</p>
-      <p className="note">
-        {
-          [
-            l(
-              "Đồ thị tự đổi tỉ lệ để hiện trọn quỹ đạo. So sánh tầm xa bằng giá trị R.",
-              "The plot rescales to fit the flight. Compare distances using R.",
-            ),
-            l(
-              "Hình vẽ minh họa. Tỉ lệ hiển thị thay đổi theo chiều dài dây.",
-              "The drawing is schematic. Its scale changes with the length.",
-            ),
-            l(
-              "Hình tự điều chỉnh tỉ lệ. Gần tiêu điểm, vật hoặc ảnh có thể rất nhỏ.",
-              "The diagram rescales automatically. Near the focus the object or image can appear very small.",
-            ),
-          ][id]
-        }
-      </p>
-      <Equations id={id} a={a} b={b} g={g} />
-      <p className="challenge">
-        <b className="accent">{l("Thử thách", "Challenge")} · </b>
-        {
-          (en
-            ? [
-                "Compare ranges at 30° and 60° with equal speed.",
-                "At 5°, increase L from 0.5 m to 2 m. What happens to the period?",
-                "Set f to 10 cm. Move the object from 20 cm to 5 cm. How does the image change?",
-              ]
-            : [
-                "So sánh tầm xa ở 30° và 60° với cùng tốc độ đầu.",
-                "Tăng L từ 0,5 m lên 2 m ở góc 5°. Chu kỳ thay đổi thế nào?",
-                "Đặt f = 10 cm. Di chuyển vật từ 20 cm đến 5 cm. Ảnh thay đổi thế nào?",
-              ])[id]
-        }
-      </p>
     </section>
   );
 }

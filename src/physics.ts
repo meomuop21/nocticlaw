@@ -111,10 +111,9 @@ export function diagram(
     floor = -2.5;
   } else {
     const { i, m } = lens(a, b);
-    const k = 4 / Math.max(a * 1.5, b, Math.abs(i ?? 0)),
-      f = a * k,
-      d = b * k,
-      h = 1.45 / Math.max(1, Math.abs(m ?? 1));
+    const { f, x, h } = lensLayout(a, b),
+      d = -x,
+      k = d / b;
     lensRadius = Math.min(0.16, 0.32 * f, 0.32 * d);
     line(white, [
       [-4.6, 0],
@@ -164,4 +163,50 @@ export function diagram(
     floor = -2.5;
   }
   return { shapes, floor, gridStep, lensRadius };
+}
+
+// Point mass of one kilogram. Positive theta is to the right of vertical.
+export function pendulumForces(L: number, g: number, q: number, w: number) {
+  const s = Math.sin(q),
+    c = Math.cos(q);
+  const v = L * w,
+    tension = g * c + (v * v) / L;
+  return {
+    v,
+    tension,
+    tangent: -g * s,
+    K: (v * v) / 2,
+    U: g * L * (1 - c),
+    velocity: [v * c, v * s] as Point,
+    acceleration: [-tension * s, tension * c - g] as Point,
+  };
+}
+export function motion(id: number, a: number, b: number, g: number, t: number) {
+  if (id !== 1) return { t, q: b * rad, w: 0 };
+  // Seek from release. Snap exact quarter cycles so tiny drift cannot reverse an arrow.
+  const T = period(a, g, b),
+    quarter = (4 * t) / T;
+  if (Math.abs(quarter - Math.round(quarter)) < 1e-8) {
+    const j = Math.round(quarter) % 4;
+    return {
+      t,
+      q: [b * rad, 0, -b * rad, 0][j],
+      w: [0, -1, 0, 1][j] * Math.sqrt((2 * g * (1 - Math.cos(b * rad))) / a),
+    };
+  }
+  return { t, ...swing(b * rad, 0, a, g, t % T) };
+}
+export function lensLayout(a: number, b: number) {
+  const { i, m } = lens(a, b);
+  const k = 4 / Math.max(a * 1.5, b, Math.abs(i ?? 0)),
+    f = a * k,
+    x = -b * k,
+    h = 1.6 / Math.max(1, Math.abs(m ?? 1));
+  return {
+    f,
+    x,
+    h,
+    imageX: i === null ? null : i * k,
+    imageH: m === null ? null : m * h,
+  };
 }

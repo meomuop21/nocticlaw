@@ -27,10 +27,19 @@ for (const width of [1440, 375])
       await expect(page.locator("canvas")).toBeVisible();
       await page.waitForTimeout(400);
       await check("lab" + j);
+      await page.locator(".free-toggle").click();
+      const box = (await page.locator("canvas").boundingBox())!;
       const before = await page.locator("canvas").screenshot();
-      await page.mouse.move(width * 0.32, 310);
+      await page.mouse.move(
+        box.x + box.width * 0.32,
+        box.y + box.height * 0.45,
+      );
       await page.mouse.down();
-      await page.mouse.move(width * 0.45, 340, { steps: 4 });
+      await page.mouse.move(
+        box.x + box.width * 0.45,
+        box.y + box.height * 0.55,
+        { steps: 4 },
+      );
       await page.mouse.up();
       await page.mouse.wheel(0, 80);
       expect((await page.locator("canvas").screenshot()).equals(before)).toBe(
@@ -76,6 +85,7 @@ test("Vietnamese with WebGL unavailable and reduced motion", async ({
   await page.getByText("Chạy", { exact: true }).click();
   await expect(page.locator("output")).not.toHaveText("0.00 s");
   await page.getByText("Tạm dừng", { exact: true }).click();
+  await page.locator(".free-toggle").click();
   await page.getByText("Sao Hỏa").click();
   await expect(page.locator("aside input").last()).toHaveValue("3.71");
 });

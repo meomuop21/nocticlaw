@@ -2,7 +2,7 @@
 
 Duan Nguyen grew up in a low-income rural household in Vietnam. His experience as a student inspired him to build Noctic Lab independently. Students without regular access to laboratory equipment can find it difficult to connect abstract equations to direct observations. Bandwidth and device constraints also limit which resources they can use.
 
-The early MVP offers free Vietnamese and English experiments for projectile motion, a pendulum and a converging lens. Students change parameters, inspect 3D scenes or SVG diagrams, compare results with equations and attempt a challenge. No login is required.
+The early MVP offers free Vietnamese and English experiments for projectile motion, a pendulum and a converging lens. Guided lessons connect a basketball, a hanging pendulum and a magnifying glass to equations. Students tap symbols, read labels attached to the scene, test predictions and receive immediate rule-based explanations in 3D or 2D. No login is required.
 
 The aim is to enable more independent practice. A future consent-based pilot could compare students’ predictions about range, period and image orientation before and after practice. Completion and feedback would inform revisions. No impact has been demonstrated yet.
 

@@ -26,6 +26,7 @@ for (const lab of labs)
     const errors = watch(p);
     await fallback(p);
     await p.goto("/" + lab);
+    await p.locator(".free-toggle").click();
     await expect(p.locator(".stage svg")).toBeVisible();
     await expect(p.locator(".webgl-note")).toContainText("WebGL");
     const inputs = p.locator("aside input"),
@@ -112,6 +113,7 @@ for (const lab of labs.slice(0, 2))
     async ({ page: p }) => {
       const errors = watch(p);
       await p.goto("/" + lab);
+      await p.locator(".free-toggle").click();
       await expect(p.locator("canvas")).toBeVisible();
       const btn = p.locator(".actions button").first(),
         time = p.locator("output"),
@@ -144,6 +146,7 @@ test("all camera buttons via keyboard and WebGL context loss", async ({
 }) => {
   const errors = watch(p);
   await p.goto("/optics");
+  await p.locator(".free-toggle").click();
   const canvas = p.locator("canvas");
   await expect(canvas).toBeVisible();
   await p.locator(".camera summary").press("Enter");
@@ -198,6 +201,8 @@ test("on a narrow screen readouts keep updating when the canvas scrolls out of v
 }) => {
   await p.setViewportSize({ width: 360, height: 500 });
   await p.goto("/pendulum");
+  await p.locator(".free-toggle").click();
+  await p.locator(".notes summary").click();
   await p.locator(".actions button").first().click();
   await expect(p.locator("output")).not.toHaveText("0.00 s");
   await p

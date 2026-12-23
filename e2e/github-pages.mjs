@@ -50,6 +50,13 @@ try {
     if ((await p.locator(".mode").innerText()) === "3D")
       await p.locator(".mode").tap();
     await expect(p.locator("canvas")).toBeVisible({ timeout: 15000 });
+    await expect(p.locator(".everyday")).toContainText("Why");
+    await p.locator(".next").tap();
+    await p.locator(".moments button").nth(1).tap();
+    await p.locator(".next").tap();
+    await p.locator(".mathline button").first().tap();
+    await expect(p.locator(".illuminated").first()).toBeVisible();
+    await p.locator(".free-toggle").tap();
     const slider = p.locator("aside input").first();
     await slider.press("ArrowRight");
     if (path === "optics") {

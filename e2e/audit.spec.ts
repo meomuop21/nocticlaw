@@ -134,6 +134,7 @@ for (const width of [360, 390]) {
       }
       for (const path of ["/projectile", "/pendulum", "/optics"]) {
         await p.goto(path);
+        await p.locator(".free-toggle").tap();
         const canvas = p.locator("canvas");
         await expect(canvas).toBeVisible();
         await p.waitForTimeout(400);
@@ -150,6 +151,7 @@ for (const width of [360, 390]) {
         }
         await p.locator(".mode").tap();
         await expect(p.locator(".stage svg")).toBeVisible();
+        await expect(canvas).toHaveCount(0);
         await p.locator(".mode").tap();
         await expect(canvas).toBeVisible();
         await checks(p);

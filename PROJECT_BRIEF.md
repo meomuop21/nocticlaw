@@ -2,7 +2,7 @@
 
 Duan Nguyen is the independent solo founder of this early educational MVP. Contact duan.nguyen@nocticlaw.com. The intended domain is nocticlaw.com.
 
-Noctic Lab helps Vietnamese secondary students connect equations to observable motion and light. A learner predicts a result, varies one parameter, then uses measurements and the challenge prompt to check their prediction. Core experiments are free and bilingual.
+Noctic Lab helps Vietnamese secondary students connect equations to observable motion and light. Each lesson moves from an everyday question to observation, explanation, prediction and a conceptual check. Learners can pause at key moments, tap variables to identify objects, compare their predictions with measurements, and explore independently. Core experiments are free and bilingual.
 
 The static React and TypeScript client uses Vite, Tailwind, Lucide, KaTeX and lazy Three.js scenes with React Three Fiber and Drei. The SVG alternative uses the same model. Only the language preference persists. No accounts, external analytics or hosted learner data. Hosting access logs may exist.
 

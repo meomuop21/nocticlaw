@@ -1,3 +1,4 @@
+import { questions } from "./model";
 import { base, page, routes } from "./routes";
 import { lazy, Suspense, useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -250,8 +251,8 @@ function App() {
               </h1>
               <p>
                 {l(
-                  "Biến những công thức trừu tượng thành thí nghiệm tương tác. Tự do khám phá, thay đổi thông số và quan sát kết quả theo thời gian thực.",
-                  "Turn abstract equations into interactive experiments. Change the variables and watch the results unfold in real time.",
+                  "Bắt đầu từ một câu hỏi quen thuộc. Quan sát chuyển động, chạm vào công thức và tự kiểm chứng dự đoán qua năm bước.",
+                  "Start with an everyday question. Watch the motion, tap the equations and put your prediction to the test in five steps.",
                 )}
               </p>
               <div className="actions">
@@ -296,21 +297,7 @@ function App() {
                     <CardTitle className="card-title">
                       {names[i + 4]} <ArrowUpRight />
                     </CardTitle>
-                    <p>
-                      {
-                        (en
-                          ? [
-                              "Predict the landing point of a ball.",
-                              "Compare period and string length.",
-                              "Trace light through a converging lens.",
-                            ]
-                          : [
-                              "Dự đoán điểm rơi của quả bóng.",
-                              "So sánh chu kỳ và chiều dài dây.",
-                              "Theo dõi tia sáng qua thấu kính hội tụ.",
-                            ])[i]
-                      }
-                    </p>
+                    <p>{questions(l)[i]}</p>
                   </div>
                 </a>
               ))}

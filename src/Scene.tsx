@@ -1,98 +1,78 @@
-import { Canvas } from "@react-three/fiber";
-import { Line, OrbitControls } from "@react-three/drei";
-import type { Shape } from "./physics";
-import { memo } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { OrbitControls } from "@react-three/drei";
+import { Matrix4 } from "three";
+import { memo, useLayoutEffect, useRef } from "react";
 import type { OrbitRef } from "./Camera";
+import { World } from "./World";
+import type { Frame } from "./model";
 
-// Drei rebuilds line geometry when the points array changes identity.
-const Segment = memo(
-  function Segment({ p, c, dashed }: Shape) {
-    return (
-      <Line
-        points={p}
-        color={c}
-        lineWidth={2.25}
-        dashed={dashed}
-        dashSize={0.1}
-        gapSize={0.08}
-      />
+function Projection({ publish }: { publish: (m: number[]) => void }) {
+  const { size, camera, invalidate } = useThree();
+  const prev = useRef(new Matrix4());
+  useLayoutEffect(() => {
+    if ("fov" in camera) {
+      camera.fov =
+        (2 *
+          Math.atan(Math.max(3.52, (5.65 * size.height) / size.width) / 13) *
+          180) /
+        Math.PI;
+      camera.updateProjectionMatrix();
+      invalidate();
+    }
+  }, [camera, size.height, size.width, invalidate]);
+  useFrame(() => {
+    camera.updateMatrixWorld();
+    const m = new Matrix4().multiplyMatrices(
+      camera.projectionMatrix,
+      camera.matrixWorldInverse,
     );
-  },
-  (a, b) =>
-    a.c === b.c &&
-    a.dashed === b.dashed &&
-    a.p.length === b.p.length &&
-    a.p.every(([x, y], j) => x === b.p[j][0] && y === b.p[j][1]),
-);
+    if (!prev.current.equals(m)) {
+      prev.current = m;
+      publish(m.elements);
+    }
+  });
+  return null;
+}
 function Scene({
-  lensRadius,
   orbit,
-  shapes,
-  floor,
-  id,
+  m,
   fail,
+  publish,
 }: {
   visible: boolean;
-  lensRadius: number;
   orbit: OrbitRef;
-  shapes: Shape[];
-  floor: number;
-  id: number;
+  m: Frame;
   fail: () => void;
+  publish: (m: number[]) => void;
 }) {
   return (
     <Canvas
       frameloop="demand"
       dpr={[1, innerWidth < 720 ? 1 : 1.5]}
-      camera={{ position: [0, id === 0 ? 2 : 0.65, 12], fov: 31 }}
+      camera={{
+        position: m.id === 2 ? [5.8, 1.45, 11.6] : [0, 2.5, 13],
+        fov: 31,
+      }}
       onCreated={({ gl }) =>
         gl.domElement.addEventListener("webglcontextlost", () => {
-          // Fiber releases a detached canvas when switching modes.
           if (gl.domElement.isConnected) fail();
         })
       }
     >
-      <ambientLight intensity={1.3} />
-      <directionalLight position={[-3, 6, 4]} intensity={3} />
-      <gridHelper
-        args={[14, 28, "#367791", "#18344b"]}
-        position={[0, floor, 0]}
-      />
-      {shapes.map(({ c, r, p, dashed }, i) =>
-        r ? (
-          <mesh key={i} position={[...p[0], 0]}>
-            <sphereGeometry args={[r, 24, 16]} />
-            <meshStandardMaterial color={c} />
-          </mesh>
-        ) : (
-          <Segment key={i} p={p} c={c} dashed={dashed} />
-        ),
-      )}
-      {id === 2 && (
-        <mesh scale={[lensRadius, 2.2, 2.2]}>
-          <sphereGeometry args={[1, 32, 24]} />
-          <meshStandardMaterial
-            transparent
-            opacity={0.22}
-            color="#46f8ff"
-            depthWrite={false}
-          />
-        </mesh>
-      )}
+      <World m={m} />
       <OrbitControls
         ref={orbit}
         enableDamping={false}
         enablePan={false}
-        minDistance={3}
-        maxDistance={24}
-        minPolarAngle={0.4}
-        maxPolarAngle={id === 0 ? Math.PI / 2 : 2.6}
-        minAzimuthAngle={-1.35}
-        maxAzimuthAngle={1.35}
+        minDistance={6}
+        maxDistance={21}
+        minPolarAngle={0.7}
+        maxPolarAngle={m.id === 2 ? 2.2 : Math.PI / 2}
+        minAzimuthAngle={-1.12}
+        maxAzimuthAngle={1.12}
       />
+      <Projection publish={publish} />
     </Canvas>
   );
 }
-
-// Keep camera state while students scroll to the live readouts.
-export default memo(Scene, (_before, next) => !next.visible);
+export default memo(Scene, (_prev, next) => !next.visible);
